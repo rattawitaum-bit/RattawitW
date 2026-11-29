@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0284c7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Gulf of Thailand tide analytics — effective harmonic constants convention, LAT datum, no nodal correction.">
-<title>Gulf of Thailand — Tide Analytics v2.4.1 Production</title>
+<title>Gulf of Thailand — Tide Analytics v2.4.2 Production</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://got-tide.rattawit-aum.workers.dev">
@@ -31,7 +31,7 @@
   --txt: #0f172a; --txt-2: #334155; --muted: #475569;
   --accent: #0284c7; --accent-hover: #0369a1; --accent-soft: #e0f2fe; --accent-soft-txt: #0369a1;
   --danger: #dc2626; --danger-soft: #fee2e2; --success: #059669; --warning: #d97706;
-  --high: #0ea5e9; --low: #db2777;
+  --high: #0ea5e9; --low: #db2777; --hii: #0f766e;
   --border: #e2e8f0; --border-strong: #cbd5e1;
   --ring: rgba(2,132,199,.28);
   --night: rgba(30,41,59,.06); --twi: rgba(99,102,241,.05);
@@ -49,7 +49,7 @@
   --txt: #e2e8f0; --txt-2: #cbd5e1; --muted: #94a3b8;
   --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-soft: #082f49; --accent-soft-txt: #7dd3fc;
   --danger: #f87171; --danger-soft: #451a1a; --success: #34d399; --warning: #fbbf24;
-  --high: #38bdf8; --low: #f472b6;
+  --high: #38bdf8; --low: #f472b6; --hii: #2dd4bf;
   --border: #1f2a3e; --border-strong: #334155;
   --ring: rgba(56,189,248,.32);
   --night: rgba(2,6,23,.24); --twi: rgba(129,140,248,.08);
@@ -64,7 +64,7 @@
     --txt: #e2e8f0; --txt-2: #cbd5e1; --muted: #94a3b8;
     --accent: #38bdf8; --accent-hover: #7dd3fc; --accent-soft: #082f49; --accent-soft-txt: #7dd3fc;
     --danger: #f87171; --danger-soft: #451a1a; --success: #34d399; --warning: #fbbf24;
-    --high: #38bdf8; --low: #f472b6;
+    --high: #38bdf8; --low: #f472b6; --hii: #2dd4bf;
     --border: #1f2a3e; --border-strong: #334155;
     --ring: rgba(56,189,248,.32);
     --night: rgba(2,6,23,.24); --twi: rgba(129,140,248,.08);
@@ -279,11 +279,30 @@ canvas { max-width: 100%; }
   text-shadow: 0 0 3px var(--surface-1), 0 0 3px var(--surface-1), 0 0 3px var(--surface-1);
 }
 /* v2.4.0: HII coastal reference markers (square, distinct from GoT circles) */
-.hii-sq { width: 9px; height: 9px; background: #0f766e; border: 1.5px solid #ffffff; box-shadow: 0 0 0 1px #0f766e; }
+.hii-hit { width: 24px; height: 24px; display: grid; place-items: center; } /* v2.4.2: touch hit area */
+.hii-sq { width: 10px; height: 10px; background: var(--hii); border: 1.5px solid #ffffff; box-shadow: 0 0 0 1px var(--hii); }
 .hii-sq.andaman { background: #64748b; box-shadow: 0 0 0 1px #64748b; }
+.hii-sq.on { width: 13px; height: 13px; box-shadow: 0 0 0 2px var(--hii), 0 0 0 4px var(--ring); }
 .hii-ctl { background: var(--surface-1); color: var(--txt); border: 1px solid var(--border-strong); border-radius: 6px; padding: 4px 8px; font: 600 11.5px/1.5 var(--font-tab); }
-.hii-ctl label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
-.hii-pop { font-size: 12px; line-height: 1.45; min-width: 190px; }
+.hii-ctl label { display: flex; gap: 5px; align-items: center; cursor: pointer; color: var(--txt); margin: 0; font-size: 11.5px; }
+.hii-ctl input { min-height: auto; width: auto; margin: 0; }
+@media (pointer: coarse) { .hii-ctl { padding: 6px 10px; } .hii-ctl label { min-height: 28px; } }
+/* v2.4.2: Leaflet popup/tooltip follow app theme (default is always white) */
+.leaflet-popup-content-wrapper, .leaflet-popup-tip, .leaflet-tooltip { background: var(--surface-1); color: var(--txt); border-color: var(--border-strong); box-shadow: var(--shadow-2); }
+.leaflet-tooltip-top:before { border-top-color: var(--surface-1); }
+.leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+.hii-pop { font-size: 12px; line-height: 1.45; min-width: 190px; color: var(--txt); }
+.hii-pop .btn { width: 100%; min-height: 36px; font-size: 12.5px; }
+.hii-ref { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.hii-ref label { margin: 0; white-space: nowrap; display: flex; align-items: center; gap: 6px; }
+.hii-ref .sw { display: inline-block; width: 16px; border-top: 2px dashed var(--hii); }
+.hii-ref select { flex: 1; min-width: 180px; width: auto; }
+.hii-ref .note { flex-basis: 100%; }
+@media (max-width: 600px) {
+  .hd-hint { display: none; }                       /* v2.4.2: header was wrapping to 3 lines */
+  .hii-ref { flex-direction: column; align-items: stretch; gap: 6px; }
+  .hii-ref select { width: 100%; min-width: 0; }
+}
 .hii-pop table { border-collapse: collapse; margin: 4px 0; }
 .hii-pop td { padding: 1px 8px 1px 0; }
 .hii-pop .warn { color: var(--warning); font-weight: 600; }
@@ -363,7 +382,7 @@ canvas { max-width: 100%; }
       </div>
       <div class="title-block">
         <div class="title">Gulf of Thailand — Tide Analytics</div>
-        <div class="sub">v2.4.1 · Production · LAT datum · Asia/Bangkok (UTC+7)</div>
+        <div class="sub">v2.4.2 · Production · LAT datum · Asia/Bangkok (UTC+7)</div>
       </div>
     </div>
     <div class="actions">
@@ -463,7 +482,7 @@ canvas { max-width: 100%; }
     <div class="area-chart">
       <div class="card">
         <div class="hd">
-          <span>Tide curve <span class="small" style="margin-left:8px; font-weight:400;">Scroll / pinch to zoom · drag to pan</span></span>
+          <span>Tide curve <span class="small hd-hint" style="margin-left:8px; font-weight:400;">Scroll / pinch to zoom · drag to pan</span></span>
           <div class="hd-tools">
             <label class="small" style="display:flex; align-items:center; gap:4px; cursor:pointer; margin:0;">
               <input type="checkbox" id="showHL" checked style="min-height:auto; width:auto;"> H/L
@@ -478,6 +497,11 @@ canvas { max-width: 100%; }
           <div class="chart-wrapper">
             <canvas id="chart"></canvas>
             <div id="chartSkel" class="skel" aria-hidden="true"></div>
+          </div>
+          <div class="hii-ref" id="hiiRef" hidden>
+            <label for="hiiSel"><span class="sw"></span>Coastal ref (HII)</label>
+            <select id="hiiSel" aria-label="HII coastal reference overlay"><option value="">None</option></select>
+            <div class="small note" id="hiiNote">Right axis · m MSL (not LAT) · hourly · reference only</div>
           </div>
         </div>
       </div>
@@ -520,7 +544,7 @@ canvas { max-width: 100%; }
   </div>
   <div class="footer">
     Need help? Contact: <a href="mailto:rattawit.aum@gmail.com">rattawit.aum@gmail.com</a>
-    · Data © Rattawit W. Tide Model (GoT) · Developed by Rattawit W. · v2.4.1 Production · Coastal tide tables © HII (FEWS)
+    · Data © Rattawit W. Tide Model (GoT) · Developed by Rattawit W. · v2.4.2 Production · Coastal tide tables © HII (FEWS)
   </div>
 </div>
 <script>
@@ -533,7 +557,7 @@ const API = 'https://got-tide.rattawit-aum.workers.dev/api/tides';
 // v2.4.0: HII coastal stations via same Worker (/api/hii/*). Reference layer only:
 // datum = MSL (annual, incl. seasonal) — never mixed with LAT values; never sent to /api/tides.
 const HII_API = 'https://got-tide.rattawit-aum.workers.dev/api/hii';
-const HII_COLOR = '#0f766e';
+const NARROW = () => window.matchMedia('(max-width: 600px)').matches;
 const USE_TZ = 'Asia/Bangkok';
 // ============================================================================
 // ⚠️  PRODUCTION LIMIT — DO NOT INCREASE WITHOUT REVIEWING WORKER QUOTA  ⚠️
@@ -980,8 +1004,8 @@ function initChart() {
         // v2.4.1: HII overlay axis (MSL). Independent scale — never shares LAT values.
         yMSL: {
           display: false, position: 'right', grace: '10%',
-          title: { display: true, text: 'HII level (m, MSL)', color: HII_COLOR, font: { size: 12, weight: '600' } },
-          ticks: { color: HII_COLOR, font: { size: 11 } },
+          title: { display: !NARROW(), text: 'HII (m MSL)', color: getCSS('--hii'), font: { size: 12, weight: '600' } },
+          ticks: { color: getCSS('--hii'), font: { size: 11 } },
           grid: { drawOnChartArea: false }
         }
       },
@@ -1046,6 +1070,9 @@ function refreshChartColors() {
   chart.options.scales.y.ticks.color = getCSS('--muted');
   chart.options.scales.y.grid.color  = getCSS('--border');
   chart.options.scales.y.title.color = getCSS('--muted');
+  chart.options.scales.yMSL.ticks.color = getCSS('--hii');
+  chart.options.scales.yMSL.title.color = getCSS('--hii');
+  for (const d of chart.data.datasets) if (d._isHII) { d.borderColor = getCSS('--hii'); d.backgroundColor = getCSS('--hii'); }
   chart.options.plugins.legend.labels.color = getCSS('--txt-2');
   chart.options.plugins.tooltip.backgroundColor = getCSS('--surface-1');
   chart.options.plugins.tooltip.borderColor = getCSS('--border');
@@ -1160,14 +1187,15 @@ function renderChart() {
   const hs = hiiOverlay.payload;
   if (hs) {
     datasets.push({
-      label: `${hiiOverlay.code} · HII (MSL)`, _isHII: true, yAxisID: 'yMSL',
+      label: `${hiiOverlay.code} HII·MSL`, _isHII: true, yAxisID: 'yMSL',
       data: hs.series.map(([t, y]) => ({ x: t, y })),
-      borderColor: HII_COLOR, backgroundColor: HII_COLOR,
-      borderWidth: 1.5, borderDash: [5, 4], pointRadius: 1.5, pointHoverRadius: 4,
+      borderColor: getCSS('--hii'), backgroundColor: getCSS('--hii'),
+      borderWidth: 1.75, borderDash: [5, 4], pointRadius: NARROW() ? 0 : 1.5, pointHoverRadius: 4,
       tension: 0.3, spanGaps: 3600000, order: 3
     });
   }
   chart.options.scales.yMSL.display = !!hs;
+  chart.options.scales.yMSL.min = undefined; chart.options.scales.yMSL.max = undefined;
   chart.data.datasets = datasets;
   if (!state.userPanned) {
     // v2.3.2: use applyXRange (zoomScale) instead of only setting options,
@@ -1176,9 +1204,23 @@ function renderChart() {
   } else {
     chart.update('none');
   }
+  matchHiiScale(hs);
   if (state.stations.size > 0 && datasets.length === (hs ? 1 : 0)) {
     setMsg('Selected range is outside the API payload window.', 'warn');
   }
+}
+// v2.4.2: give yMSL the same metres-per-pixel as the LAT axis so tidal ranges are visually
+// comparable; only the vertical offset differs (datums are NOT converted).
+function matchHiiScale(hs) {
+  const y = chart.scales && chart.scales.y;
+  if (!hs || !y || !Number.isFinite(y.min) || !Number.isFinite(y.max)) return;
+  let lo = Infinity, hi = -Infinity;
+  for (const [, v] of hs.series) { if (v < lo) lo = v; if (v > hi) hi = v; }
+  if (!Number.isFinite(lo)) return;
+  const span = Math.max(y.max - y.min, hi - lo), mid = (lo + hi) / 2;
+  chart.options.scales.yMSL.min = +(mid - span / 2).toFixed(2);
+  chart.options.scales.yMSL.max = +(mid + span / 2).toFixed(2);
+  chart.update('none');
 }
 function renderHL() {
   const div = document.getElementById('hl');
@@ -1452,6 +1494,22 @@ function highlightMarkers() {
 const hii = { stations: [], today: null, layer: null, showAndaman: false, err: null };
 // v2.4.1: max ONE HII overlay on chart (1 Worker request per selection; cached in memory per session)
 const hiiOverlay = { code: null, payload: null, busy: false, cache: new Map() };
+const CAN_HOVER = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
+// v2.4.2: coastal-ref selector under the chart (mobile: map sits at page bottom)
+function renderHiiSelect() {
+  const box = document.getElementById('hiiRef'), sel = document.getElementById('hiiSel');
+  if (!box || !sel) return;
+  box.hidden = !hii.stations.length;
+  if (!hii.stations.length) return;
+  const p = state.primaryCode ? state.stations.get(state.primaryCode) : null;
+  const list = hii.stations.filter(s => s.basin !== 'andaman' || hii.showAndaman || s.code === hiiOverlay.code)
+    .map(s => ({ s, nm: p ? distNm(p.lat, p.lon, s.lat, s.lon) : null }))
+    .sort((a, b) => (a.nm ?? 0) - (b.nm ?? 0) || a.s.code.localeCompare(b.s.code));
+  sel.innerHTML = '<option value="">None</option>' + list.map(({ s, nm }) =>
+    `<option value="${hiiEsc(s.code)}">${hiiEsc(s.code)} ${hiiEsc(s.nameEN)}${nm != null ? ` · ${nm.toFixed(0)} NM` : ''}</option>`).join('');
+  sel.value = hiiOverlay.code || '';
+  sel.disabled = hiiOverlay.busy;
+}
 function hiiEsc(x) { return String(x).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 function distNm(lat1, lon1, lat2, lon2) {
   const r = Math.PI / 180, dLat = (lat2 - lat1) * r, dLon = (lon2 - lon1) * r;
@@ -1468,12 +1526,12 @@ function hiiPopup(s) {
 <tr><td>High</td><td>${s.max.v.toFixed(2)} m @ ${hiiTime(s.max.t)}</td></tr>
 <tr><td>Low</td><td>${s.min.v.toFixed(2)} m @ ${hiiTime(s.min.t)}</td></tr>${d}</table>
 ${stale}<span class="pill pill-muted">MSL · not LAT</span> <span class="small">HII FEWS · hourly · UTC+7</span>
-<div style="margin-top:6px;"><button class="btn" data-hii-ov="${hiiEsc(s.code)}" style="padding:3px 10px;font-size:12px;">${hiiOverlay.code === s.code ? 'Remove from chart' : 'Overlay on chart'}</button></div></div>`;
+<div style="margin-top:8px;"><button class="btn" data-hii-ov="${hiiEsc(s.code)}">${hiiOverlay.code === s.code ? 'Remove from chart' : 'Overlay on chart'}</button></div></div>`;
 }
 async function toggleHiiOverlay(code) {
-  if (hiiOverlay.code === code) { hiiOverlay.code = null; hiiOverlay.payload = null; renderChart(); renderMeta(); return; }
+  if (!code || hiiOverlay.code === code) { hiiOverlay.code = null; hiiOverlay.payload = null; renderChart(); renderMeta(); drawHiiLayer(); return; }
   if (hiiOverlay.busy) return;
-  hiiOverlay.busy = true;
+  hiiOverlay.busy = true; renderHiiSelect();
   try {
     let p = hiiOverlay.cache.get(code);
     if (!p) {
@@ -1490,7 +1548,7 @@ async function toggleHiiOverlay(code) {
     toast('HII overlay unavailable: ' + (e.message || e), 'error', 3500);
   } finally {
     hiiOverlay.busy = false;
-    renderChart(); renderMeta();
+    renderChart(); renderMeta(); drawHiiLayer();
   }
 }
 function drawHiiLayer() {
@@ -1499,10 +1557,11 @@ function drawHiiLayer() {
   hii.layer.clearLayers();
   for (const s of hii.stations) {
     if (s.basin === 'andaman' && !hii.showAndaman) continue;
-    const icon = L.divIcon({ className: '', html: `<div class="hii-sq${s.basin === 'andaman' ? ' andaman' : ''}"></div>`, iconSize: [9, 9], iconAnchor: [4.5, 4.5] });
-    L.marker([s.lat, s.lon], { icon, keyboard: false, zIndexOffset: -100 })
-      .bindTooltip(`${s.code} ${s.nameEN}`, { direction: 'top', offset: [0, -4] })
-      .bindPopup(() => hiiPopup(s))
+    const on = hiiOverlay.code === s.code ? ' on' : '';
+    const icon = L.divIcon({ className: '', html: `<div class="hii-hit"><div class="hii-sq${s.basin === 'andaman' ? ' andaman' : ''}${on}"></div></div>`, iconSize: [24, 24], iconAnchor: [12, 12] });
+    const m = L.marker([s.lat, s.lon], { icon, keyboard: false, zIndexOffset: -100 });
+    if (CAN_HOVER) m.bindTooltip(`${s.code} ${s.nameEN}`, { direction: 'top', offset: [0, -8] });
+    m.bindPopup(() => hiiPopup(s), { maxWidth: 260, autoPanPadding: [16, 16] })
       .on('popupopen', (e) => {
         const b = e.popup.getElement() && e.popup.getElement().querySelector('[data-hii-ov]');
         if (b) b.addEventListener('click', () => { map.closePopup(); toggleHiiOverlay(s.code); }, { once: true });
@@ -1522,6 +1581,7 @@ function addHiiControl() {
   map.addControl(new C());
 }
 function renderHiiNearest(primary) {
+  renderHiiSelect();
   const el = document.getElementById('kv-hii');
   if (!el) return;
   if (hii.err) { el.innerHTML = '<span class="pill pill-muted">HII unavailable</span>'; return; }
@@ -1547,6 +1607,7 @@ async function loadHiiStations() {
     hii.err = null;
     addHiiControl();
     drawHiiLayer();
+    document.getElementById('hiiSel').addEventListener('change', e => toggleHiiOverlay(e.target.value));
   } catch (e) {
     hii.err = e.message || 'error';
   }
@@ -1593,7 +1654,7 @@ function exportCSV() {
   const meta = primary.payload.meta || {};
   const lines = [];
   lines.push('sep=,');
-  lines.push('# Gulf of Thailand Tide Analytics v2.4.1 export');
+  lines.push('# Gulf of Thailand Tide Analytics v2.4.2 export');
   lines.push('# Convention: effective harmonic constants; NO nodal AF/f/u correction');
   lines.push('# Datum: z0 = LAT');
   lines.push('# Model: y(t)=z0+sum(H*cos(omega*(t-t0)-phi))');
