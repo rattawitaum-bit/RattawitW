@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#0284c7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0b1220" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Gulf of Thailand tide analytics — effective harmonic constants convention, LAT datum, no nodal correction, seasonal mean-level term.">
-<title>Gulf of Thailand — Tide Analytics v2.5.1 Production</title>
+<title>Gulf of Thailand — Tide Analytics v2.6.0 Production</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://got-tide.rattawit-aum.workers.dev">
@@ -34,7 +34,7 @@
   --high: #0ea5e9; --low: #db2777; --hii: #0f766e;
   --border: #e2e8f0; --border-strong: #cbd5e1;
   --ring: rgba(2,132,199,.28);
-  --night: rgba(30,41,59,.06); --twi: rgba(99,102,241,.05);
+  --night: rgba(30,41,59,.035); --twi: rgba(99,102,241,.03);
   --shadow-1: 0 1px 2px rgba(15,23,42,.04);
   --shadow-2: 0 4px 12px rgba(15,23,42,.08), 0 2px 4px rgba(15,23,42,.05);
   --shadow-3: 0 12px 32px rgba(15,23,42,.12);
@@ -85,14 +85,14 @@ html, body {
 }
 body { padding-bottom: env(safe-area-inset-bottom); }
 .wrap {
-  max-width: 1440px; margin: 0 auto;
-  padding: 16px;
+  max-width: 1600px; margin: 0 auto;
+  padding: 12px 16px;
   padding-left: max(16px, env(safe-area-inset-left));
   padding-right: max(16px, env(safe-area-inset-right));
 }
 .hbar {
   display: flex; align-items: center; justify-content: space-between;
-  gap: 12px; margin-bottom: 16px; padding-bottom: 12px;
+  gap: 12px; margin-bottom: 12px; padding-bottom: 10px;
   border-bottom: 1px solid var(--border);
 }
 .hbar .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -114,9 +114,9 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .icon-btn:hover { background: var(--surface-3); color: var(--txt); }
 .icon-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .layout {
-  display: grid; gap: 16px;
+  display: grid; gap: 12px;
   grid-template-columns: 1fr;
-  grid-template-areas: "controls" "chart" "hl" "sm" "meta";
+  grid-template-areas: "controls" "chart" "hl" "map" "meta";
   align-items: start;
 }
 .area-left { display: contents; }
@@ -125,16 +125,17 @@ body { padding-bottom: env(safe-area-inset-bottom); }
 .area-hl       { grid-area: hl;       align-self: start; min-width: 0; }
 .area-sm       { grid-area: sm;       align-self: start; min-width: 0; }
 .area-meta     { grid-area: meta;     align-self: start; }
+.area-map      { grid-area: map;      align-self: start; min-width: 0; }
 @media (min-width: 768px) {
   .layout {
-        grid-template-columns: 320px minmax(0, 1fr);
+        grid-template-columns: 340px minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
     grid-template-areas:
       "left chart"
       "left hl"
-      "left sm";
+      "left meta";
   }
-  .area-left { display: flex; flex-direction: column; gap: 16px; grid-area: left; align-self: start; min-width: 0; }
+  .area-left { display: flex; flex-direction: column; gap: 12px; grid-area: left; align-self: start; min-width: 0; }
 }
 .card {
   background: var(--surface-1); border: 1px solid var(--border);
@@ -142,16 +143,16 @@ body { padding-bottom: env(safe-area-inset-bottom); }
   overflow: hidden; transition: border-color var(--dur) var(--ease);
 }
 .card > .hd {
-  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  padding: 9px 14px; border-bottom: 1px solid var(--border);
   font-size: 13px; font-weight: 600; letter-spacing: -0.01em;
   background: var(--surface-2);
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
 }
-.card > .bd { padding: 16px; }
+.card > .bd { padding: 12px 14px; }
 .hd-tools { display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
 .sub-hd {
   font-size: 12px; font-weight: 600; color: var(--txt-2);
-  margin: 16px 0 8px; padding-top: 16px;
+  margin: 12px 0 6px; padding-top: 10px;
   border-top: 1px solid var(--border);
 }
 .sub-hd:first-child { margin-top: 0; padding-top: 0; border-top: none; }
@@ -199,10 +200,10 @@ input[type="date"] { min-width: 0; padding-right: 8px; }
   box-shadow: var(--shadow-1), inset 0 0 0 1px var(--border-strong); font-weight: 600;
 }
 .segment .seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.compute-bar { display: flex; gap: 8px; align-items: center; margin-top: 12px; }
+.compute-bar { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .compute-bar #run { flex: 1; }
 .station-coord { font-size: 11.5px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
-.view-row { margin-top: 12px; }
+.view-row { margin-top: 8px; }
 .view-row .segment { display: flex; width: 100%; }
 .view-row .segment .seg { flex: 1; min-width: 0; padding: 6px 4px; }
 .area-left > * { min-width: 0; align-self: stretch; }
@@ -217,8 +218,8 @@ input[type="date"] { min-width: 0; padding-right: 8px; }
 }
 .pill-muted { background: var(--surface-3); color: var(--muted); }
 #msg {
-  min-height: 18px; font-size: 12px; font-weight: 500;
-  margin-top: 8px; display: flex; align-items: center; gap: 6px;
+  min-height: 16px; font-size: 12px; font-weight: 500;
+  margin-top: 6px; display: flex; align-items: center; gap: 6px;
 }
 #msg.info { color: var(--accent); }
 #msg.error { color: var(--danger); }
@@ -254,6 +255,25 @@ canvas { max-width: 100%; }
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;
   margin-right: 6px; vertical-align: middle;
 }
+/* v2.6.0: day grid (replaces the H/L table and the Sun & Moon card) */
+.dg { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; }
+.dg-day { max-width: 260px; }
+@media (max-width: 600px) { .dg { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dg-day { border: 1px solid var(--border); border-radius: var(--radius-md); padding: 7px 9px 6px; background: var(--surface-1); min-width: 0; }
+.dg-day.today { border-color: var(--accent); box-shadow: inset 0 2px 0 var(--accent); }
+.dg-h { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; white-space: nowrap; font-size: 12px; font-weight: 600; color: var(--txt-2); margin-bottom: 3px; }
+.dg-h .tdy { font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+.dg-st { display: flex; align-items: center; gap: 5px; font-size: 10.5px; font-weight: 600; color: var(--muted); margin: 4px 0 1px; }
+.dg-st i { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+.dg-ev { display: grid; grid-template-columns: 12px 1fr auto; gap: 4px; font-size: 12.5px; line-height: 1.55; font-variant-numeric: tabular-nums; }
+.dg-ev .ar { color: var(--muted); }
+.dg-ev.High .ar { color: var(--high); } .dg-ev.Low .ar { color: var(--low); }
+.dg-ev .lv { text-align: right; font-weight: 600; }
+.dg-ev.past { color: var(--muted); } .dg-ev.past .lv { font-weight: 500; }
+.dg-none { font-size: 11.5px; color: var(--muted); }
+.dg-sun { margin-top: 5px; padding-top: 4px; border-top: 1px dashed var(--border); font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: center; }
+.dg-sun .moon-ico { margin-right: 3px; }
+.dg-sun .ph { color: var(--accent-soft-txt); font-weight: 600; }
 #sm { overflow-x: auto; }
 #sm table { width: 100%; border-collapse: collapse; }
 #sm th, #sm td { padding: 6px 12px; font-size: 12.5px; border-bottom: 1px solid var(--border); white-space: nowrap; }
@@ -264,8 +284,10 @@ canvas { max-width: 100%; }
 .moon-ico { display: inline-block; vertical-align: -2px; margin-right: 6px; }
 .moon-dark { fill: var(--moon-dark); stroke: var(--moon-edge); stroke-width: .75; } .moon-lit { fill: var(--moon-lit); }
 .sm-tag { color: var(--accent-soft-txt); background: var(--accent-soft); font-weight: 600; border-radius: var(--radius-pill); padding: 1px 8px; font-size: 10.5px; margin-left: 8px; }
-#map { height: 240px; border-radius: var(--radius-md); border: 1px solid var(--border); z-index: 1; position: relative; }
-@media (min-width: 1024px) { #map { height: 260px; } }
+#map { height: 340px; border-radius: var(--radius-md); border: 1px solid var(--border); z-index: 1; position: relative; }
+@media (min-width: 768px) { #map { height: 400px; } }
+.leaflet-control-attribution { font-size: 9px !important; line-height: 1.3 !important; padding: 0 4px !important; opacity: .8; max-width: 70%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-hint { margin-top: 6px; }
 .leaflet-container { background: var(--surface-2); }
 .map-dark .leaflet-tile-pane { filter: brightness(.62) contrast(1.08) saturate(.75); }
 [data-theme="dark"] .leaflet-control-zoom a,
@@ -289,7 +311,6 @@ canvas { max-width: 100%; }
 .hii-pop .btn { width: 100%; min-height: 36px; font-size: 12.5px; }
 .hii-pop table { border-collapse: collapse; margin: 4px 0; }
 .hii-pop td { padding: 1px 8px 1px 0; }
-.hii-pop .warn { color: var(--warning); font-weight: 600; }
 [hidden] { display: none !important; }
 details.md { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 10px; }
 details.md > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--txt-2); min-height: 28px; display: flex; align-items: center; list-style: none; }
@@ -300,12 +321,10 @@ details.md .kv { margin-top: 6px; }
 details.tips ul { margin: 6px 0 0; padding-left: 16px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
 details.tips li { margin: 5px 0; }
 details.tips b { color: var(--txt-2); }
-/* v2.5.1: accuracy table in the limitations tip */
 .acc-tbl { width: 100%; border-collapse: collapse; margin: 6px 0 2px; font-size: 11.5px; font-variant-numeric: tabular-nums; }
 .acc-tbl th, .acc-tbl td { padding: 3px 6px; border-bottom: 1px solid var(--border); text-align: right; color: var(--muted); }
 .acc-tbl th:first-child, .acc-tbl td:first-child { text-align: left; }
 .acc-tbl th { color: var(--txt-2); font-weight: 600; }
-/* v2.5.0: source tag on chips / H-L rows (model vs HII) */
 .src-tag {
   display: inline-block; font-size: 9.5px; font-weight: 700; letter-spacing: .04em;
   padding: 0 6px; line-height: 15px; border-radius: var(--radius-pill); margin-left: 6px;
@@ -314,17 +333,19 @@ details.tips b { color: var(--txt-2); }
 .src-tag.hii { color: var(--hii); border-color: var(--hii); background: transparent; }
 .chart-note { margin-top: 10px; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
 .chart-note b { color: var(--txt-2); }
+.chart-note a { color: var(--accent); text-decoration: none; font-weight: 500; }
+.chart-note a:hover { text-decoration: underline; }
 .map-locate-btn {
-  position: absolute; bottom: 12px; right: 12px; z-index: 400;
-  width: 36px; height: 36px; border-radius: var(--radius-md);
+  position: absolute; top: 10px; right: 10px; z-index: 400;
+  width: 34px; height: 34px; border-radius: var(--radius-md);
   border: 1px solid var(--border-strong); background: var(--surface-1);
   color: var(--txt-2); cursor: pointer; display: grid; place-items: center;
 }
 .map-locate-btn:hover { background: var(--surface-3); }
-.chips { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; max-height: 220px; overflow-y: auto; }
+.chips { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; max-height: 200px; overflow-y: auto; }
 .chip {
   display: flex; align-items: center; gap: 8px;
-  padding: 8px 12px; border-radius: var(--radius-md);
+  padding: 6px 10px; border-radius: var(--radius-md);
   background: var(--surface-2); border: 1px solid var(--border);
   border-left: 4px solid transparent;
   font-size: 12px; transition: var(--tr);
@@ -392,7 +413,7 @@ details.tips b { color: var(--txt-2); }
       </div>
       <div class="title-block">
         <div class="title">Gulf of Thailand — Tide Analytics</div>
-        <div class="sub">v2.5.1 · Production · LAT datum · Asia/Bangkok (UTC+7)</div>
+        <div class="sub">v2.6.0 · Production · LAT datum · Asia/Bangkok (UTC+7)</div>
       </div>
     </div>
     <div class="actions">
@@ -411,11 +432,11 @@ details.tips b { color: var(--txt-2); }
         <div class="hd">Stations &amp; controls</div>
         <div class="bd">
           <div class="sub-hd">Station</div>
-          <label for="station">Preset station</label>
+          <label for="station">Preset station <span class="small" style="font-weight:400;">· HII stations load on select</span></label>
           <select id="station" aria-label="Preset stations"></select>
-          <div class="station-coord" id="stationCoord">—</div>
+          <div class="station-coord hidden" id="stationCoord" aria-hidden="true">—</div>
           <div class="compute-bar">
-            <button id="run" class="btn btn-primary" aria-label="Compute tide (C)">Compute tide</button>
+            <button id="run" class="btn btn-primary" aria-label="Add station (C)">Add station</button>
           </div>
           <div id="msg" class="info" role="status"></div>
           <div class="view-row">
@@ -459,70 +480,18 @@ details.tips b { color: var(--txt-2); }
         </div>
       </div>
     </div>
-    <div class="area-meta">
+    <div class="area-map">
       <div class="card">
-        <div class="hd">Model &amp; station info</div>
+        <div class="hd">Map</div>
         <div class="bd">
-          <div class="kv" id="metaKV">
-            <div>Primary</div><div id="kv-primary">—</div>
-            <div>Station pos.</div><div id="kv-pos">—</div>
-            <div>Data window</div><div id="kv-win">—</div>
-          </div>
-          <details class="md">
-            <summary>Model details</summary>
-            <div class="kv">
-              <div>Model node</div><div id="kv-ll" title="Grid node whose constants are used for this station">—</div>
-              <div>Interval</div><div id="kv-int">—</div>
-              <div id="kv-z0-l">z0 (LAT)</div><div id="kv-z0">—</div>
-              <div>Seasonal (Sa)</div><div id="kv-seas">—</div>
-              <div>Source</div><div id="kv-src">—</div>
-              <div>Convention</div><div id="kv-conv">—</div>
-              <div>Stations</div><div id="kv-count">—</div>
-            </div>
-            <div class="small" style="margin-top:8px;">API window ≈ −15 d to +30 d · client cache 9 min · max 5 model + 3 HII stations (free-tier server load).</div>
-          </details>
-          <details class="md tips" id="tips">
-            <summary>Data sources &amp; datums</summary>
-            <ul>
-              <li><b>Model</b> (circles): GoT harmonic model via Worker API, 15 min. Datum <b>LAT</b> (z0 from the LAT recipe), effective constants, no nodal correction. Company constants are used unchanged.</li>
-              <li><b>Seasonal mean level</b> (always applied to model stations): the astronomical tide is shifted by the annual mean-level cycle Sa (0.227 m, highest early January, lowest early July). Sa was fitted to six cleaned gauges (AQP, BQP, ERLQ, FULQ, PLLQ, SALQ, 2023–2026); it reduced the hourly prediction error by 33–44 % at every gauge. Its yearly mean is zero, so the annual mean level and z0 are unchanged. Astronomical-only values (company constants) remain in the CSV column <b>CODE_astro_m</b>.</li>
-              <li><b>HII</b> (squares): HII FEWS tide-table <b>predictions</b>, hourly, published relative to MSL and including HII's own seasonal term. Shown as <b>MSL + Z<sub>LAT</sub></b>, where Z<sub>LAT</sub> = round(|min| + 0.01, 2) of a 19-yr synthesis of the same 9 constituents fitted to the HII file — the same recipe as model z0. Derived value, <b>not an official chart datum</b>.</li>
-              <li>HII stations are coastal and 57–113 NM from the model stations: compare <b>timing and range</b>; absolute level differs physically. HII high/low times come from hourly values refined by a parabola (a few minutes of uncertainty).</li>
-            </ul>
-          </details>
-          <details class="md tips" id="limits">
-            <summary>Accuracy &amp; limitations</summary>
-            <ul>
-              <li><b>Validation against platform gauges</b> (company report, 19 platforms). RMSE is small in metres but large relative to the tide in the south, where the tide itself is small:
-                <table class="acc-tbl" aria-label="Validation by zone">
-                  <thead><tr><th>Zone</th><th>RMSE</th><th>Tide σ ≈</th><th>RMSE / σ</th></tr></thead>
-                  <tbody>
-                    <tr><td>Z1 north</td><td>4.6 cm</td><td>36 cm</td><td>0.13</td></tr>
-                    <tr><td>Z2</td><td>6.1 cm</td><td>20 cm</td><td>0.31</td></tr>
-                    <tr><td>Z3</td><td>6.8 cm</td><td>8 cm</td><td>≈ 0.6–0.8</td></tr>
-                    <tr><td>Z4</td><td>4.8 cm</td><td>9 cm</td><td>≈ 0.5</td></tr>
-                    <tr><td>Z5</td><td>8.0 cm</td><td>10 cm</td><td>≈ 0.6–0.8</td></tr>
-                    <tr><td>Z6 south-east</td><td>7.8 cm</td><td>15 cm</td><td>≈ 0.5</td></tr>
-                  </tbody>
-                </table>
-                σ is the standard deviation of the predicted tide at the nearest model station (estimate).</li>
-              <li><b>Timing:</b> all 19 validation platforms show a systematic lag of 18–45 min (median 24 min). The cause and sign convention are under review; times are <b>not</b> corrected in this app.</li>
-              <li><b>Weather:</b> wind set-up, surge and pressure effects are not predicted. Even with the seasonal term, daily mean level varies by about ±0.1 m (RMS) around the prediction; the seasonal cycle also varies by about ±0.03 m from year to year.</li>
-              <li><b>Below LAT:</b> because the seasonal low (June–July) is not part of the astronomical LAT, predicted lows can fall about 0.1–0.2 m below 0 in those months. This is expected and matches the gauge records.</li>
-              <li><b>Nodal cycle:</b> constants are effective values for 2024–25. Diurnal amplitudes (K1, O1) are expected to fall gradually (estimate: more than 10 % by about 2029–30, about −20 % / −30 % around 2034). Review the constants before 2030.</li>
-              <li><b>Sea-level rise and land movement</b> are not modelled (regional rise is a few mm per year).</li>
-              <li><b>Grid:</b> model stations read constants from the nearest 0.1° grid node (TPS interpolation between gauges); node z0 can differ from the station table by about 1 cm.</li>
-            </ul>
-          </details>
-          <div class="sub-hd">Map</div>
           <div style="position:relative;">
             <div id="map" role="application" aria-label="Station map"></div>
             <button class="map-locate-btn" id="locateBtn" title="Locate me" aria-label="Locate me">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="2" x2="12" y2="4"/><line x1="12" y1="20" x2="12" y2="22"/><line x1="2" y1="12" x2="4" y2="12"/><line x1="20" y1="12" x2="22" y2="12"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
           </div>
-          <div class="small" style="margin-top:8px;">
-            Tap a circle to add a model station, or a <span style="display:inline-block;width:8px;height:8px;background:var(--hii);vertical-align:middle;"></span> square to see today's H/L and add a HII station. Dashed box = model grid extent.
+          <div class="small map-hint">
+            Tap a circle to add a model station, or a <span style="display:inline-block;width:8px;height:8px;background:var(--hii);vertical-align:middle;"></span> square for a HII coastal station. Dashed box = model grid. Labels appear from zoom 8.
           </div>
         </div>
       </div>
@@ -554,17 +523,77 @@ details.tips b { color: var(--txt-2); }
     <div class="area-hl">
       <div class="card">
         <div class="hd">
-          <span>Daily highs / lows</span>
-          <span class="small">Time UTC+7 · level m above LAT</span>
+          <span>Daily tides</span>
+          <span class="small">UTC+7 · m above LAT<span id="dgSunTag"></span></span>
         </div>
         <div class="bd">
           <div id="hl" aria-live="polite">
-            <div class="small" style="text-align:center; padding:20px;">Compute to see extrema.</div>
+            <div class="small" style="text-align:center; padding:12px;">Add a station to see highs and lows.</div>
           </div>
         </div>
       </div>
     </div>
-    <div class="area-sm">
+    <div class="area-meta">
+      <div class="card">
+        <div class="hd">Model &amp; station info</div>
+        <div class="bd">
+          <div class="kv" id="metaKV">
+            <div>Primary</div><div id="kv-primary">—</div>
+          </div>
+          <details class="md">
+            <summary>Model details</summary>
+            <div class="kv">
+              <div>Station pos.</div><div id="kv-pos">—</div>
+              <div>Data window</div><div id="kv-win">—</div>
+              <div>Model node</div><div id="kv-ll" title="Grid node whose constants are used for this station">—</div>
+              <div>Interval</div><div id="kv-int">—</div>
+              <div id="kv-z0-l">z0 (LAT)</div><div id="kv-z0">—</div>
+              <div>Seasonal (Sa)</div><div id="kv-seas">—</div>
+              <div>Source</div><div id="kv-src">—</div>
+              <div>Convention</div><div id="kv-conv">—</div>
+              <div>Stations</div><div id="kv-count">—</div>
+            </div>
+            <div class="small" style="margin-top:8px;">API window ≈ −15 d to +30 d · client cache 9 min · max 5 model stations (free-tier server load) + 3 HII stations (computed in the app, no server request).</div>
+          </details>
+          <details class="md tips" id="tips">
+            <summary>Data sources &amp; datums</summary>
+            <ul>
+              <li><b>Model</b> (circles): GoT harmonic model via Worker API, 15 min. Datum <b>LAT</b> (z0 from the LAT recipe), effective constants, no nodal correction. Company constants are used unchanged.</li>
+              <li><b>Seasonal mean level</b> (always applied to model stations): the astronomical tide is shifted by the annual mean-level cycle Sa (0.227 m, highest early January, lowest early July). Sa was fitted to six cleaned gauges (AQP, BQP, ERLQ, FULQ, PLLQ, SALQ, 2023–2026); it reduced the hourly prediction error by 33–44 % at every gauge. Its yearly mean is zero, so the annual mean level and z0 are unchanged. Astronomical-only values (company constants) remain in the CSV column <b>CODE_astro_m</b>.</li>
+              <li><b>HII</b> (squares): computed <b>in this app</b> (no server request) from harmonic constants fitted to the HII FEWS one-year tide tables (Aug 2026 – Nov 2027, hourly): 44–53 constituents per station including Sa/Ssa, no nodal correction (this reproduces the HII tables best). Agreement with the HII tables: RMS 0.8–4.2 cm; high/low time median 3–15 min. Shown as <b>MSL + Z<sub>LAT</sub></b>, where Z<sub>LAT</sub> = round(|min| + 0.01, 2) of a 19-yr synthesis of the same 9 constituents as the model — the model z0 recipe. Derived value, <b>not an official chart datum</b>.</li>
+              <li>HII stations are coastal and 57–113 NM from the model stations: compare <b>timing and range</b>; absolute level differs physically.</li>
+              <li><b>Selecting a HII station</b> in the list loads it at once (computed in the app); browsing the list replaces it. To keep several HII stations, press <b>Add station</b> or use the map squares. Model stations always need <b>Add station</b> (one server request each).</li>
+            </ul>
+          </details>
+          <details class="md tips" id="limits">
+            <summary>Accuracy &amp; limitations</summary>
+            <ul>
+              <li><b>Validation against platform gauges</b> (company report, 19 platforms). RMSE is small in metres but large relative to the tide in the south, where the tide itself is small:
+                <table class="acc-tbl" aria-label="Validation by zone">
+                  <thead><tr><th>Zone</th><th>RMSE</th><th>Tide σ ≈</th><th>RMSE / σ</th></tr></thead>
+                  <tbody>
+                    <tr><td>Z1 north</td><td>4.6 cm</td><td>36 cm</td><td>0.13</td></tr>
+                    <tr><td>Z2</td><td>6.1 cm</td><td>20 cm</td><td>0.31</td></tr>
+                    <tr><td>Z3</td><td>6.8 cm</td><td>8 cm</td><td>≈ 0.6–0.8</td></tr>
+                    <tr><td>Z4</td><td>4.8 cm</td><td>9 cm</td><td>≈ 0.5</td></tr>
+                    <tr><td>Z5</td><td>8.0 cm</td><td>10 cm</td><td>≈ 0.6–0.8</td></tr>
+                    <tr><td>Z6 south-east</td><td>7.8 cm</td><td>15 cm</td><td>≈ 0.5</td></tr>
+                  </tbody>
+                </table>
+                σ is the standard deviation of the predicted tide at the nearest model station (estimate).</li>
+              <li><b>Timing:</b> all 19 validation platforms show a systematic lag of 18–45 min (median 24 min). The cause and sign convention are under review; times are <b>not</b> corrected in this app.</li>
+              <li><b>Weather:</b> wind set-up, surge and pressure effects are not predicted. Even with the seasonal term, daily mean level varies by about ±0.1 m (RMS) around the prediction; the seasonal cycle also varies by about ±0.03 m from year to year.</li>
+              <li><b>Below LAT:</b> because the seasonal low (June–July) is not part of the astronomical LAT, predicted lows can fall about 0.1–0.2 m below 0 in those months. This is expected and matches the gauge records.</li>
+              <li><b>Nodal cycle:</b> constants are effective values for 2024–25. Diurnal amplitudes (K1, O1) are expected to fall gradually (estimate: more than 10 % by about 2029–30, about −20 % / −30 % around 2034). Review the constants before 2030.</li>
+              <li><b>HII stations:</b> a local reproduction of the HII tables (see Data sources); differences of a few cm and minutes against the published HII tables are expected, largest in the upper Gulf (N01–N05, N11, N15) and at flat, mixed tides (N18–N21).</li>
+              <li><b>Sea-level rise and land movement</b> are not modelled (regional rise is a few mm per year).</li>
+              <li><b>Grid:</b> model stations read constants from the nearest 0.1° grid node (TPS interpolation between gauges); node z0 can differ from the station table by about 1 cm.</li>
+            </ul>
+          </details>
+        </div>
+      </div>
+    </div>
+    <div class="area-sm hidden" aria-hidden="true">
       <div class="card">
         <div class="hd">
           <span>Sun &amp; Moon</span>
@@ -579,7 +608,7 @@ details.tips b { color: var(--txt-2); }
     </div>
   </div>
   <div class="mobile-compute">
-    <button id="runMobile" class="btn btn-primary">Compute</button>
+    <button id="runMobile" class="btn btn-primary">Add</button>
     <div class="segment" role="tablist" aria-label="View window (mobile)" id="viewSegMobile">
       <button class="seg today-seg" role="tab" data-days="today" aria-selected="false">Today</button>
       <button class="seg" role="tab" data-days="1" aria-selected="true">1d</button>
@@ -589,7 +618,7 @@ details.tips b { color: var(--txt-2); }
   </div>
   <div class="footer">
     Need help? Contact: <a href="mailto:rattawit.aum@gmail.com">rattawit.aum@gmail.com</a>
-    · Data © Rattawit W. Tide Model (GoT) · Developed by Rattawit W. · v2.5.1 Production · Coastal tide tables © HII (FEWS)
+    · Data © Rattawit W. Tide Model (GoT) · Developed by Rattawit W. · v2.6.0 Production · Coastal tide constants derived from HII (FEWS) tide tables
   </div>
 </div>
 <script>
@@ -599,10 +628,6 @@ details.tips b { color: var(--txt-2); }
 // 1. CONFIG
 // ============================================================
 const API = 'https://got-tide.rattawit-aum.workers.dev/api/tides';
-// v2.5.0: HII coastal stations via the same Worker (/api/hii/*). Treated as first-class stations:
-// raw MSL values are converted to a derived LAT basis (HII_Z_LAT) before plotting/exporting.
-// HII stations are NEVER sent to /api/tides.
-const HII_API = 'https://got-tide.rattawit-aum.workers.dev/api/hii';
 const USE_TZ = 'Asia/Bangkok';
 // ============================================================================
 // ⚠️  PRODUCTION LIMIT — DO NOT INCREASE WITHOUT REVIEWING WORKER QUOTA  ⚠️
@@ -616,13 +641,12 @@ const USE_TZ = 'Asia/Bangkok';
 // Custom (arbitrary lat/lon) points are DISABLED in v2.3.2: the API only
 // serves the vetted preset stations. Do not re-enable without API support.
 // If you need more stations, upgrade the Worker plan first.
-// v2.5.0: HII stations are limited separately (edge-cached file, 1 request each).
+// v2.5.2: HII stations are computed in the browser (no Worker request at all).
 // ============================================================================
 const MAX_STATIONS = 5;      // model stations (Worker CPU)
 const MAX_HII_STATIONS = 3;  // HII stations (5 model + 3 HII = 8 = palette size)
 const ALLOW_CUSTOM_POINTS = false; // v2.3.2: API serves preset stations only
 const CACHE_TTL_MS = 9 * 60 * 1000;
-const HII_CACHE_TTL_MS = 30 * 60 * 1000;
 const CACHE_PREFIX = 'gotTide_v3_afOff_';
 const BREAKER_FAIL_THRESHOLD = 3;
 const BREAKER_WINDOW_MS = 30 * 1000;
@@ -643,23 +667,52 @@ const STATIONS = {
   "SALQ":{"lat":9.286267,"lon":101.412167} // v2.4.1: SKL removed (outside model validity)
 };
 // ---------------------------------------------------------------------------
-// DATUM + SEASONAL CONSTANTS
+// v2.5.2: HII COASTAL TIDE CONSTANTS (computed in the browser, no Worker request)
 // ---------------------------------------------------------------------------
-// v2.5.1: HII Z_LAT (m) = round(|min| + 0.01, 2), the same rule as model z0_new_v2, where |min| is the
-// lowest level of a 19-yr synthesis of the SAME 9 constituents the model uses (M2 S2 N2 K2 K1 O1 P1 Q1 M4;
-// no nodal; no Sa/Ssa) fitted by least squares to each HII file (N01–N21, hourly, 1 yr).
-// N02 N12 N15 N21 sit on a 0.5 cm rounding boundary; the upper value is used (keeps the >= 0.01 m buffer).
-// displayed LAT-basis level = published MSL value + Z_LAT
-const HII_Z_LAT = {N01:1.44,N02:1.62,N03:2.06,N04:2.23,N05:1.97,N06:1.71,N07:1.13,N08:1.97,N09:2.24,N10:1.22,N11:1.91,N12:1.25,N13:0.98,N14:0.73,N15:1.88,N16:1.00,N17:1.22,N18:0.43,N19:0.29,N20:0.37,N21:0.40};
+// Least-squares fit to the HII FEWS hourly tide tables N01–N21 (2026-08..2027-11, 8761 h each),
+// 54-constituent set, constituents with H >= 1 mm kept; NO nodal correction (best reproduction of HII:
+// a nodal or yearly-nodal fit was worse in- and out-of-sample). Includes Sa/Ssa -> values are as HII publishes (MSL).
+// y_MSL(t) = z + sum H cos(w*(t - 2026-01-01 00:00 ICT)[h] - g);  [H m, g deg]
+// QA: RMS vs HII tables 0.8–4.2 cm (in-sample), 0.9–5.9 cm (fit Aug-Jul, test Aug-Nov); H/L time median 3–15 min.
+const HII_EPOCH_MS = Date.parse('2026-01-01T00:00:00+07:00');
+const HII_SPEED = {'Sa':0.0410686,'Ssa':0.0821373,'Mm':0.5443747,'Msf':1.0158958,'Mf':1.0980331,'2Q1':12.8542862,'SIGMA1':12.9271398,'Q1':13.3986609,'RHO1':13.4715145,'O1':13.9430356,'TAU1':14.0251729,'BET1':14.414,'M1':14.4966939,'CHI1':14.5695476,'PI1':14.9178647,'P1':14.9589314,'S1':15.0,'K1':15.0410686,'PSI1':15.0821353,'PHI1':15.1232059,'THE1':15.5125897,'J1':15.5854433,'SO1':16.0569644,'OO1':16.1391017,'EPS2':27.4238337,'2N2':27.8953548,'MU2':27.9682084,'N2':28.4397295,'NU2':28.5125831,'M2':28.9841042,'MKS2':29.0662415,'LAMDA2':29.4556253,'L2':29.5284789,'T2':29.9589333,'S2':30.0,'R2':30.0410667,'K2':30.0821373,'MSN2':30.5443747,'ETA2':30.626512,'MO3':42.9271398,'M3':43.4761563,'MK3':44.0251729,'SK3':45.0410686,'MN4':57.4238337,'M4':57.9682084,'SN4':58.4397295,'MS4':58.9841042,'MK4':59.0662415,'S4':60.0,'2MK5':73.0092732,'M6':86.9523127,'MS6':87.9682084,'M8':115.9364166};
+const HII_SITES = [{code:'N01',nameTH:'กองบัญชาการ',nameEN:'Navy HQ',lat:13.74372,lon:100.49006},{code:'N02',nameTH:'ท่าเรือกรุงเทพ',nameEN:'Bangkok Harbour',lat:13.73247,lon:100.51202},{code:'N03',nameTH:'ป้อมพระจุล',nameEN:'Fort Chula',lat:13.55376,lon:100.57659},{code:'N04',nameTH:'สันดอนเจ้าพระยา',nameEN:'Bangkok Bar',lat:13.45028,lon:100.59528},{code:'N05',nameTH:'ท่าจีน',nameEN:'Tha Chin',lat:13.51780,lon:100.27498},{code:'N06',nameTH:'หัวหิน',nameEN:'Hua Hin',lat:12.57580,lon:99.96073},{code:'N07',nameTH:'ปากน้ำระยอง',nameEN:'Rayong',lat:12.65732,lon:101.27616},{code:'N08',nameTH:'อ่าวสัตหีบ',nameEN:'Ao Sattahip',lat:13.16506,lon:100.82060},{code:'N09',nameTH:'เกาะสีชัง',nameEN:'Ko Sichang',lat:13.12542,lon:100.89297},{code:'N10',nameTH:'แหลมงอบ',nameEN:'Laem Ngop',lat:12.16693,lon:102.39017},{code:'N11',nameTH:'แม่กลอง',nameEN:'Mae Klong',lat:13.37745,lon:99.99270},{code:'N12',nameTH:'เกาะหลัก',nameEN:'Ko Lak',lat:11.79500,lon:99.81611},{code:'N13',nameTH:'เกาะมัตโพน',nameEN:'Ko Mattapon',lat:10.41894,lon:99.29306},{code:'N14',nameTH:'เกาะสมุย',nameEN:'Ko Samui',lat:9.53816,lon:99.93073},{code:'N15',nameTH:'บางปะกง',nameEN:'Bangpakong',lat:13.48513,lon:101.00288},{code:'N16',nameTH:'เกาะปราบ',nameEN:'Ko Prap',lat:9.26520,lon:99.43438},{code:'N17',nameTH:'แหลมสิงห์',nameEN:'Laemsing',lat:12.46340,lon:101.96137},{code:'N18',nameTH:'ปากพนัง',nameEN:'Pak Phanang',lat:8.35531,lon:100.19894},{code:'N19',nameTH:'สงขลา',nameEN:'Songkla',lat:7.21416,lon:100.58128},{code:'N20',nameTH:'ปากน้ำปัตตานี',nameEN:'Paknam Pattani',lat:6.90433,lon:101.24592},{code:'N21',nameTH:'ปากน้ำบางนรา',nameEN:'Paknam Bangnara',lat:6.42620,lon:101.82671}];
+const HII_CONST = {
+  N01:{z:0.0000,c:{'Sa':[0.1807,325.1],'Ssa':[0.0785,192.9],'Mm':[0.0134,44.7],'Msf':[0.0147,169.4],'Mf':[0.0302,45.4],'2Q1':[0.0042,96.2],'SIGMA1':[0.0132,110.1],'Q1':[0.0571,92.9],'RHO1':[0.0166,1.0],'O1':[0.3474,103.1],'TAU1':[0.0192,203.5],'BET1':[0.0027,340.8],'M1':[0.0177,153.2],'CHI1':[0.0062,92.5],'PI1':[0.0100,194.4],'P1':[0.1141,204.5],'S1':[0.0189,341.4],'K1':[0.5063,175.5],'PSI1':[0.0092,266.2],'PHI1':[0.0090,299.7],'THE1':[0.0121,280.0],'J1':[0.0149,237.8],'SO1':[0.0446,98.4],'OO1':[0.0792,26.6],'EPS2':[0.0049,76.1],'2N2':[0.0182,69.8],'MU2':[0.0120,126.8],'N2':[0.0493,92.7],'NU2':[0.0075,358.6],'M2':[0.3265,118.6],'MKS2':[0.0201,287.6],'LAMDA2':[0.0102,12.8],'L2':[0.0216,295.3],'T2':[0.0133,188.6],'S2':[0.1717,258.9],'R2':[0.0077,235.9],'K2':[0.1169,360.0],'MSN2':[0.0039,96.7],'ETA2':[0.0131,24.3],'MO3':[0.0293,174.6],'M3':[0.0077,69.9],'MK3':[0.0341,209.0],'SK3':[0.0214,17.6],'MN4':[0.0105,124.0],'M4':[0.0313,144.0],'SN4':[0.0033,281.4],'MS4':[0.0295,272.9],'MK4':[0.0061,149.0],'S4':[0.0037,93.9],'2MK5':[0.0151,175.4],'M6':[0.0084,156.7],'MS6':[0.0124,279.2],'M8':[0.0018,165.8]}},
+  N02:{z:0.0000,c:{'Sa':[0.2228,348.9],'Ssa':[0.0752,162.5],'Mm':[0.0310,28.6],'Msf':[0.0337,183.5],'Mf':[0.0178,64.5],'2Q1':[0.0037,19.1],'SIGMA1':[0.0185,74.8],'Q1':[0.0668,75.9],'RHO1':[0.0120,349.3],'O1':[0.4037,92.9],'TAU1':[0.0258,185.4],'BET1':[0.0109,19.6],'M1':[0.0217,145.5],'CHI1':[0.0019,33.3],'PI1':[0.0111,198.0],'P1':[0.1301,188.3],'S1':[0.0314,342.0],'K1':[0.5643,163.5],'PSI1':[0.0104,348.0],'PHI1':[0.0186,284.2],'THE1':[0.0070,262.2],'J1':[0.0252,238.4],'SO1':[0.0467,84.9],'OO1':[0.0828,22.4],'EPS2':[0.0037,108.4],'2N2':[0.0244,60.5],'MU2':[0.0209,108.9],'N2':[0.0507,84.0],'NU2':[0.0118,350.8],'M2':[0.3778,104.8],'MKS2':[0.0205,241.3],'LAMDA2':[0.0188,12.4],'L2':[0.0302,269.7],'T2':[0.0157,158.8],'S2':[0.2021,243.9],'R2':[0.0143,141.0],'K2':[0.1331,347.5],'MSN2':[0.0086,61.1],'ETA2':[0.0157,344.5],'MO3':[0.0266,157.9],'M3':[0.0038,220.9],'MK3':[0.0281,190.5],'SK3':[0.0186,356.6],'MN4':[0.0098,96.5],'M4':[0.0293,114.6],'SN4':[0.0043,262.6],'MS4':[0.0277,244.0],'MK4':[0.0011,112.5],'S4':[0.0046,31.3],'2MK5':[0.0118,137.8],'M6':[0.0082,112.5],'MS6':[0.0111,233.0],'M8':[0.0017,119.6]}},
+  N03:{z:-0.0002,c:{'Sa':[0.1537,340.1],'Ssa':[0.0296,142.2],'Mm':[0.0180,28.0],'Msf':[0.0235,217.0],'Mf':[0.0034,348.9],'2Q1':[0.0060,44.6],'SIGMA1':[0.0111,72.2],'Q1':[0.0927,62.7],'RHO1':[0.0193,323.1],'O1':[0.5165,76.9],'TAU1':[0.0203,173.5],'BET1':[0.0028,76.1],'M1':[0.0286,120.8],'CHI1':[0.0086,31.2],'PI1':[0.0180,159.2],'P1':[0.1629,180.1],'S1':[0.0185,276.7],'K1':[0.7221,146.4],'PSI1':[0.0113,192.7],'PHI1':[0.0203,320.6],'THE1':[0.0091,257.2],'J1':[0.0364,206.9],'SO1':[0.0492,48.8],'OO1':[0.0880,7.6],'EPS2':[0.0027,7.8],'2N2':[0.0247,38.9],'MU2':[0.0181,64.5],'N2':[0.0692,51.5],'NU2':[0.0167,322.1],'M2':[0.4769,75.6],'MKS2':[0.0417,250.2],'LAMDA2':[0.0188,341.6],'L2':[0.0293,240.5],'T2':[0.0208,165.5],'S2':[0.2544,214.1],'R2':[0.0139,159.3],'K2':[0.1588,327.3],'MSN2':[0.0081,23.9],'ETA2':[0.0118,326.2],'MO3':[0.0206,127.8],'M3':[0.0026,174.7],'MK3':[0.0174,153.7],'SK3':[0.0129,308.6],'MN4':[0.0067,28.1],'M4':[0.0200,51.0],'SN4':[0.0040,195.1],'MS4':[0.0199,180.9],'MK4':[0.0013,223.4],'S4':[0.0057,331.9],'2MK5':[0.0079,43.2],'M6':[0.0049,4.3],'MS6':[0.0057,118.8]}},
+  N04:{z:-0.0001,c:{'Sa':[0.1647,350.9],'Ssa':[0.0055,214.1],'Mm':[0.0296,53.3],'Msf':[0.0229,211.3],'Mf':[0.0010,298.8],'2Q1':[0.0082,39.3],'SIGMA1':[0.0115,55.4],'Q1':[0.0946,52.0],'RHO1':[0.0218,320.7],'O1':[0.5384,66.9],'TAU1':[0.0286,155.5],'BET1':[0.0012,246.1],'M1':[0.0637,180.4],'CHI1':[0.0096,42.1],'PI1':[0.0198,169.4],'P1':[0.1800,179.5],'S1':[0.0266,298.8],'K1':[0.7654,155.0],'PSI1':[0.0057,175.7],'PHI1':[0.0174,315.6],'THE1':[0.0112,243.7],'J1':[0.0340,220.0],'SO1':[0.0520,59.3],'OO1':[0.0862,69.5],'2N2':[0.0377,36.1],'MU2':[0.0245,70.5],'N2':[0.0739,53.5],'NU2':[0.0214,327.7],'M2':[0.5260,77.2],'MKS2':[0.0366,268.0],'LAMDA2':[0.0249,348.5],'L2':[0.0316,252.9],'T2':[0.0210,153.1],'S2':[0.2789,214.4],'R2':[0.0155,147.3],'K2':[0.1587,339.2],'MSN2':[0.0102,24.2],'ETA2':[0.0124,3.0],'MO3':[0.0230,118.5],'M3':[0.0052,178.2],'MK3':[0.0202,161.5],'SK3':[0.0146,319.3],'MN4':[0.0073,33.9],'M4':[0.0244,58.1],'SN4':[0.0042,208.6],'MS4':[0.0238,185.4],'MK4':[0.0020,218.7],'S4':[0.0066,333.4],'2MK5':[0.0091,58.3],'M6':[0.0059,13.5],'MS6':[0.0069,125.4],'M8':[0.0010,294.5]}},
+  N05:{z:0.0001,c:{'Sa':[0.2264,10.4],'Ssa':[0.0639,138.7],'Mm':[0.0151,100.2],'Msf':[0.0300,188.1],'Mf':[0.0183,12.3],'2Q1':[0.0156,54.8],'SIGMA1':[0.0142,64.9],'Q1':[0.0918,61.5],'RHO1':[0.0137,344.2],'O1':[0.5050,76.7],'TAU1':[0.0204,164.7],'BET1':[0.0067,352.8],'M1':[0.0181,146.1],'CHI1':[0.0017,161.4],'PI1':[0.0116,148.0],'P1':[0.1647,177.5],'S1':[0.0196,317.2],'K1':[0.7018,147.5],'PSI1':[0.0247,241.3],'PHI1':[0.0155,267.2],'THE1':[0.0044,258.3],'J1':[0.0253,203.5],'SO1':[0.0624,58.1],'OO1':[0.0924,2.5],'EPS2':[0.0071,74.0],'2N2':[0.0078,194.2],'MU2':[0.0180,67.7],'N2':[0.0704,57.9],'NU2':[0.0105,0.3],'M2':[0.4646,79.4],'MKS2':[0.0261,225.1],'LAMDA2':[0.0156,352.6],'L2':[0.0321,261.5],'T2':[0.0199,138.9],'S2':[0.2413,219.2],'R2':[0.0065,262.8],'K2':[0.1735,328.0],'MSN2':[0.0118,50.1],'ETA2':[0.0123,325.4],'MO3':[0.0304,139.2],'M3':[0.0017,146.0],'MK3':[0.0263,185.4],'SK3':[0.0179,330.4],'MN4':[0.0077,55.0],'M4':[0.0204,74.8],'SN4':[0.0035,230.7],'MS4':[0.0190,210.2],'MK4':[0.0019,234.5],'S4':[0.0034,51.1],'2MK5':[0.0088,61.5],'M6':[0.0036,359.3],'MS6':[0.0055,125.5]}},
+  N06:{z:-0.0002,c:{'Sa':[0.1754,2.4],'Ssa':[0.0416,212.5],'Mm':[0.0137,331.5],'Msf':[0.0080,230.8],'Mf':[0.0018,126.3],'2Q1':[0.0092,333.6],'SIGMA1':[0.0063,2.8],'Q1':[0.0908,59.7],'RHO1':[0.0210,321.9],'O1':[0.4756,75.1],'TAU1':[0.0074,160.5],'BET1':[0.0037,151.5],'M1':[0.0251,112.1],'CHI1':[0.0145,32.3],'PI1':[0.0124,174.5],'P1':[0.1627,175.5],'S1':[0.0083,181.0],'K1':[0.6529,143.6],'PSI1':[0.0070,238.5],'PHI1':[0.0208,308.9],'THE1':[0.0100,264.5],'J1':[0.0264,192.0],'SO1':[0.0388,41.1],'OO1':[0.0967,5.1],'EPS2':[0.0014,20.8],'2N2':[0.0130,5.9],'MU2':[0.0045,22.4],'N2':[0.0455,43.4],'NU2':[0.0117,308.8],'M2':[0.2917,70.6],'MKS2':[0.0254,227.5],'LAMDA2':[0.0054,4.2],'L2':[0.0155,263.9],'T2':[0.0102,182.6],'S2':[0.1428,211.7],'R2':[0.0072,146.4],'K2':[0.0995,331.0],'MSN2':[0.0019,137.7],'ETA2':[0.0105,341.0],'MO3':[0.0035,173.3],'MK3':[0.0045,206.8],'M4':[0.0020,180.4],'SN4':[0.0011,355.6],'MS4':[0.0019,333.3],'MK4':[0.0040,103.2],'2MK5':[0.0011,223.9],'M6':[0.0014,212.7]}},
+  N07:{z:0.0003,c:{'Sa':[0.1812,26.2],'Ssa':[0.1212,143.8],'Mm':[0.0370,13.4],'Msf':[0.0061,245.7],'Mf':[0.0100,213.7],'2Q1':[0.0088,13.8],'SIGMA1':[0.0092,90.5],'Q1':[0.0645,53.4],'RHO1':[0.0130,312.6],'O1':[0.3471,67.2],'TAU1':[0.0130,147.6],'BET1':[0.0052,282.0],'M1':[0.0153,95.1],'CHI1':[0.0071,321.4],'PI1':[0.0180,111.0],'P1':[0.1127,161.8],'S1':[0.0138,343.9],'K1':[0.4869,139.3],'PSI1':[0.0146,252.4],'PHI1':[0.0198,269.7],'THE1':[0.0036,287.0],'J1':[0.0240,207.7],'SO1':[0.0261,48.7],'OO1':[0.0798,356.4],'EPS2':[0.0014,68.7],'2N2':[0.0096,293.9],'MU2':[0.0044,114.2],'N2':[0.0150,12.0],'NU2':[0.0033,279.1],'M2':[0.0973,31.4],'MKS2':[0.0074,136.9],'LAMDA2':[0.0058,260.0],'L2':[0.0057,185.2],'T2':[0.0085,101.8],'S2':[0.0407,161.7],'R2':[0.0054,193.4],'K2':[0.0343,262.9],'MSN2':[0.0041,9.0],'ETA2':[0.0081,229.5],'MO3':[0.0068,66.4],'M3':[0.0015,186.1],'MK3':[0.0066,133.5],'SK3':[0.0021,270.2],'M4':[0.0019,186.7],'SN4':[0.0011,108.3],'MS4':[0.0019,340.4],'MK4':[0.0067,99.7],'2MK5':[0.0017,335.2],'M6':[0.0013,216.6],'MS6':[0.0010,353.9]}},
+  N08:{z:-0.0000,c:{'Sa':[0.1657,2.7],'Ssa':[0.0318,280.8],'Mm':[0.0188,102.7],'Msf':[0.0033,313.3],'Mf':[0.0089,315.9],'2Q1':[0.0157,48.2],'SIGMA1':[0.0175,356.3],'Q1':[0.1026,48.6],'RHO1':[0.0264,322.4],'O1':[0.5659,65.5],'TAU1':[0.0120,152.8],'BET1':[0.0030,256.0],'M1':[0.0231,149.1],'CHI1':[0.0101,50.0],'PI1':[0.0146,184.0],'P1':[0.1782,172.5],'S1':[0.0091,290.9],'K1':[0.7409,145.3],'PSI1':[0.0082,275.4],'PHI1':[0.0189,307.1],'THE1':[0.0048,267.8],'J1':[0.0334,205.7],'SO1':[0.0315,38.3],'OO1':[0.0699,24.7],'EPS2':[0.0032,350.6],'2N2':[0.0047,193.0],'MU2':[0.0065,23.6],'N2':[0.0512,43.0],'NU2':[0.0106,312.0],'M2':[0.3120,60.9],'MKS2':[0.0229,234.5],'LAMDA2':[0.0107,326.9],'L2':[0.0212,237.4],'T2':[0.0087,149.3],'S2':[0.1620,198.5],'R2':[0.0032,112.5],'K2':[0.0998,325.1],'MSN2':[0.0038,26.9],'ETA2':[0.0099,334.7],'MO3':[0.0055,147.9],'M3':[0.0013,12.7],'MK3':[0.0045,198.6],'SK3':[0.0016,11.4],'M4':[0.0016,208.1],'MS4':[0.0029,327.8],'MK4':[0.0025,46.7],'2MK5':[0.0010,339.9]}},
+  N09:{z:-0.0004,c:{'Sa':[0.1919,17.5],'Ssa':[0.0471,174.7],'Mm':[0.0031,134.6],'Msf':[0.0209,312.4],'Mf':[0.0114,305.5],'2Q1':[0.0145,33.4],'SIGMA1':[0.0185,14.4],'Q1':[0.1023,54.2],'RHO1':[0.0199,325.7],'O1':[0.5934,67.8],'TAU1':[0.0102,147.0],'BET1':[0.0115,334.1],'M1':[0.0289,121.6],'CHI1':[0.0063,24.5],'PI1':[0.0251,152.5],'P1':[0.1828,175.3],'S1':[0.0097,184.3],'K1':[0.7881,145.2],'PSI1':[0.0129,135.3],'PHI1':[0.0252,322.8],'THE1':[0.0060,246.9],'J1':[0.0362,199.9],'SO1':[0.0374,39.7],'OO1':[0.0815,18.6],'EPS2':[0.0024,319.0],'2N2':[0.0202,32.8],'MU2':[0.0110,26.0],'N2':[0.0773,43.5],'NU2':[0.0131,311.3],'M2':[0.4585,65.0],'MKS2':[0.0418,241.8],'LAMDA2':[0.0177,330.5],'L2':[0.0328,232.0],'T2':[0.0158,161.1],'S2':[0.2439,203.1],'R2':[0.0111,137.2],'K2':[0.1479,327.0],'MSN2':[0.0062,32.3],'ETA2':[0.0167,342.9],'MO3':[0.0078,156.1],'M3':[0.0014,13.0],'MK3':[0.0053,162.2],'SK3':[0.0021,320.4],'MN4':[0.0012,336.5],'M4':[0.0037,4.9],'MS4':[0.0040,144.3],'MK4':[0.0036,302.6],'2MK5':[0.0016,313.9],'MS6':[0.0010,119.5]}},
+  N10:{z:-0.0010,c:{'Sa':[0.2473,14.4],'Ssa':[0.0637,299.6],'Mm':[0.0181,269.3],'Msf':[0.0143,11.5],'Mf':[0.0156,262.1],'2Q1':[0.0140,58.3],'SIGMA1':[0.0077,13.4],'Q1':[0.0722,38.5],'RHO1':[0.0133,330.9],'O1':[0.3924,57.0],'TAU1':[0.0046,137.7],'BET1':[0.0045,291.4],'M1':[0.0147,126.1],'CHI1':[0.0063,331.2],'PI1':[0.0098,140.0],'P1':[0.1157,163.2],'S1':[0.0187,322.9],'K1':[0.4991,133.9],'PSI1':[0.0109,299.0],'PHI1':[0.0072,307.9],'THE1':[0.0054,352.8],'J1':[0.0223,181.8],'SO1':[0.0178,48.7],'OO1':[0.0462,0.0],'EPS2':[0.0017,216.9],'2N2':[0.0019,120.1],'MU2':[0.0022,206.7],'N2':[0.0183,306.7],'NU2':[0.0018,226.7],'M2':[0.0945,324.2],'MKS2':[0.0086,145.8],'LAMDA2':[0.0022,192.5],'L2':[0.0053,102.7],'T2':[0.0042,59.6],'S2':[0.0566,87.2],'R2':[0.0043,86.9],'K2':[0.0248,214.0],'MSN2':[0.0012,236.7],'ETA2':[0.0032,191.9],'MO3':[0.0080,17.6],'MK3':[0.0020,123.9],'SK3':[0.0027,107.3],'MN4':[0.0041,138.5],'M4':[0.0094,171.1],'SN4':[0.0016,302.1],'MS4':[0.0095,288.9],'MK4':[0.0081,1.0],'S4':[0.0032,55.4],'2MK5':[0.0065,184.0],'M6':[0.0036,173.7],'MS6':[0.0032,302.7]}},
+  N11:{z:0.0000,c:{'Sa':[0.3477,359.8],'Ssa':[0.1132,141.9],'Mm':[0.0254,88.7],'Msf':[0.0238,153.7],'Mf':[0.0088,0.3],'2Q1':[0.0090,39.3],'SIGMA1':[0.0178,63.6],'Q1':[0.0849,64.6],'RHO1':[0.0168,324.0],'O1':[0.4869,78.9],'TAU1':[0.0235,166.8],'BET1':[0.0034,329.3],'M1':[0.0298,163.6],'CHI1':[0.0067,342.0],'PI1':[0.0157,163.4],'P1':[0.1528,176.3],'S1':[0.0146,314.6],'K1':[0.6738,150.5],'PSI1':[0.0105,224.0],'PHI1':[0.0222,290.9],'THE1':[0.0078,314.7],'J1':[0.0338,213.6],'SO1':[0.0556,59.3],'OO1':[0.0853,11.7],'EPS2':[0.0076,48.9],'2N2':[0.0213,117.8],'MU2':[0.0195,77.6],'N2':[0.0603,62.6],'NU2':[0.0116,304.5],'M2':[0.4515,83.3],'MKS2':[0.0311,246.4],'LAMDA2':[0.0178,341.2],'L2':[0.0326,248.4],'T2':[0.0219,156.2],'S2':[0.2375,222.7],'R2':[0.0085,158.7],'K2':[0.1545,328.6],'MSN2':[0.0102,53.8],'ETA2':[0.0196,293.4],'MO3':[0.0339,118.1],'M3':[0.0046,166.0],'MK3':[0.0404,157.4],'SK3':[0.0239,319.7],'MN4':[0.0079,59.1],'M4':[0.0290,75.4],'SN4':[0.0043,243.6],'MS4':[0.0275,213.5],'MK4':[0.0092,330.4],'S4':[0.0072,7.7],'2MK5':[0.0058,78.7],'M6':[0.0028,16.0],'MS6':[0.0033,134.6]}},
+  N12:{z:-0.0000,c:{'Sa':[0.1607,6.0],'Ssa':[0.0399,160.5],'Mm':[0.0100,236.8],'Msf':[0.0056,277.0],'Mf':[0.0060,239.1],'2Q1':[0.0070,14.9],'SIGMA1':[0.0073,9.5],'Q1':[0.0780,61.4],'RHO1':[0.0154,335.0],'O1':[0.4146,74.6],'TAU1':[0.0055,182.7],'BET1':[0.0018,273.1],'M1':[0.0234,113.0],'CHI1':[0.0097,41.1],'PI1':[0.0095,152.9],'P1':[0.1320,177.0],'S1':[0.0078,164.3],'K1':[0.5504,145.3],'PSI1':[0.0086,213.3],'PHI1':[0.0144,319.0],'THE1':[0.0056,285.1],'J1':[0.0241,184.6],'SO1':[0.0196,50.0],'OO1':[0.0633,2.8],'2N2':[0.0028,35.5],'MU2':[0.0017,198.6],'N2':[0.0114,45.9],'NU2':[0.0022,337.9],'M2':[0.0533,66.4],'MKS2':[0.0042,245.1],'LAMDA2':[0.0016,10.9],'L2':[0.0037,270.2],'T2':[0.0016,191.8],'S2':[0.0141,187.2],'R2':[0.0020,150.8],'K2':[0.0103,320.2],'ETA2':[0.0013,114.4],'MO3':[0.0057,302.5],'M3':[0.0016,193.9],'MK3':[0.0049,355.3],'SK3':[0.0035,116.8],'MN4':[0.0020,317.5],'M4':[0.0033,321.4],'MS4':[0.0030,78.6],'MK4':[0.0048,161.9],'2MK5':[0.0015,134.8],'M6':[0.0016,81.7],'MS6':[0.0020,227.6]}},
+  N13:{z:-0.0000,c:{'Sa':[0.2186,355.5],'Ssa':[0.0183,269.2],'Mm':[0.0056,323.5],'Msf':[0.0096,248.9],'Mf':[0.0080,100.9],'2Q1':[0.0095,18.8],'SIGMA1':[0.0038,17.5],'Q1':[0.0691,63.3],'RHO1':[0.0128,357.1],'O1':[0.3717,77.8],'TAU1':[0.0040,205.4],'BET1':[0.0020,321.9],'M1':[0.0213,116.2],'CHI1':[0.0094,63.3],'PI1':[0.0097,151.9],'P1':[0.1180,179.9],'S1':[0.0111,137.3],'K1':[0.4915,148.9],'PSI1':[0.0046,225.9],'PHI1':[0.0130,307.2],'THE1':[0.0084,270.3],'J1':[0.0196,191.9],'SO1':[0.0164,61.8],'OO1':[0.0541,7.3],'2N2':[0.0038,224.6],'MU2':[0.0021,239.7],'N2':[0.0126,209.5],'NU2':[0.0010,115.9],'M2':[0.0878,244.1],'MKS2':[0.0067,50.4],'LAMDA2':[0.0027,159.9],'L2':[0.0065,57.8],'T2':[0.0056,324.3],'S2':[0.0665,28.9],'R2':[0.0021,241.5],'K2':[0.0370,156.0],'ETA2':[0.0048,132.8],'MO3':[0.0105,320.3],'M3':[0.0023,205.2],'MK3':[0.0103,24.0],'SK3':[0.0047,156.1],'MN4':[0.0022,321.7],'M4':[0.0046,0.1],'MS4':[0.0035,131.0],'MK4':[0.0027,259.3]}},
+  N14:{z:0.0001,c:{'Sa':[0.1494,347.7],'Ssa':[0.1232,250.4],'Mm':[0.0030,68.2],'Msf':[0.0094,186.1],'Mf':[0.0071,229.1],'2Q1':[0.0105,72.2],'SIGMA1':[0.0045,25.3],'Q1':[0.0559,60.9],'RHO1':[0.0122,333.5],'O1':[0.3099,79.1],'TAU1':[0.0049,235.6],'BET1':[0.0033,311.6],'M1':[0.0070,198.4],'CHI1':[0.0046,345.3],'PI1':[0.0107,168.7],'P1':[0.0950,184.2],'S1':[0.0046,182.2],'K1':[0.3875,157.4],'PSI1':[0.0053,228.0],'PHI1':[0.0119,346.9],'THE1':[0.0057,309.4],'J1':[0.0168,210.8],'SO1':[0.0154,68.3],'OO1':[0.0344,23.9],'2N2':[0.0029,28.5],'MU2':[0.0016,304.0],'N2':[0.0213,211.0],'NU2':[0.0018,149.7],'M2':[0.1308,243.1],'MKS2':[0.0148,68.2],'LAMDA2':[0.0055,126.7],'L2':[0.0083,61.6],'T2':[0.0073,328.7],'S2':[0.0748,30.7],'R2':[0.0044,336.4],'K2':[0.0452,167.6],'MSN2':[0.0022,217.0],'ETA2':[0.0040,155.8],'MO3':[0.0029,270.5],'MK3':[0.0020,37.9],'SK3':[0.0021,272.3],'MN4':[0.0024,150.7],'M4':[0.0060,183.4],'MS4':[0.0061,307.1],'MK4':[0.0047,22.4],'S4':[0.0014,63.8],'2MK5':[0.0019,299.4]}},
+  N15:{z:0.0002,c:{'Sa':[0.2322,7.2],'Ssa':[0.0429,193.7],'Mm':[0.0250,60.7],'Msf':[0.0310,154.9],'Mf':[0.0052,25.5],'2Q1':[0.0124,57.9],'SIGMA1':[0.0181,78.1],'Q1':[0.0857,64.8],'RHO1':[0.0153,341.5],'O1':[0.4773,78.3],'TAU1':[0.0200,184.7],'BET1':[0.0075,329.0],'M1':[0.0299,153.4],'CHI1':[0.0101,11.5],'PI1':[0.0126,150.4],'P1':[0.1448,181.4],'S1':[0.0224,319.4],'K1':[0.6626,149.6],'PSI1':[0.0101,281.6],'PHI1':[0.0168,326.7],'THE1':[0.0056,266.2],'J1':[0.0314,207.5],'SO1':[0.0525,58.7],'OO1':[0.0818,12.1],'EPS2':[0.0085,50.0],'2N2':[0.0222,109.5],'MU2':[0.0160,84.8],'N2':[0.0599,60.5],'NU2':[0.0098,316.9],'M2':[0.4376,81.8],'MKS2':[0.0322,260.8],'LAMDA2':[0.0155,345.3],'L2':[0.0329,249.8],'T2':[0.0159,162.4],'S2':[0.2352,221.3],'R2':[0.0156,141.9],'K2':[0.1538,331.8],'MSN2':[0.0112,41.4],'ETA2':[0.0221,303.8],'MO3':[0.0318,130.1],'M3':[0.0038,191.3],'MK3':[0.0322,170.6],'SK3':[0.0213,326.2],'MN4':[0.0070,59.6],'M4':[0.0241,70.9],'SN4':[0.0041,220.3],'MS4':[0.0228,206.6],'MK4':[0.0054,324.4],'S4':[0.0059,7.8],'2MK5':[0.0071,44.3],'M6':[0.0059,30.9],'MS6':[0.0064,151.7]}},
+  N16:{z:-0.0001,c:{'Sa':[0.2253,358.4],'Ssa':[0.0139,250.8],'Mm':[0.0226,122.4],'Msf':[0.0032,277.3],'Mf':[0.0094,194.6],'2Q1':[0.0030,95.6],'SIGMA1':[0.0138,22.9],'Q1':[0.0743,71.4],'RHO1':[0.0131,3.2],'O1':[0.3930,87.8],'TAU1':[0.0085,177.4],'BET1':[0.0024,25.4],'M1':[0.0180,132.4],'CHI1':[0.0099,79.1],'PI1':[0.0160,159.4],'P1':[0.1246,187.3],'S1':[0.0135,188.2],'K1':[0.5193,159.4],'PSI1':[0.0035,234.0],'PHI1':[0.0149,322.5],'THE1':[0.0051,265.4],'J1':[0.0197,199.0],'SO1':[0.0224,64.8],'OO1':[0.0515,21.6],'EPS2':[0.0014,183.9],'2N2':[0.0091,161.9],'MU2':[0.0061,240.2],'N2':[0.0283,226.3],'NU2':[0.0056,136.6],'M2':[0.1794,257.9],'MKS2':[0.0196,64.9],'LAMDA2':[0.0099,155.8],'L2':[0.0113,85.0],'T2':[0.0145,339.2],'S2':[0.1239,50.9],'R2':[0.0090,292.9],'K2':[0.0796,172.3],'MSN2':[0.0048,184.2],'ETA2':[0.0079,193.9],'MO3':[0.0145,0.7],'M3':[0.0044,240.7],'MK3':[0.0176,83.6],'SK3':[0.0053,248.3],'MN4':[0.0013,179.2],'M4':[0.0065,202.1],'MS4':[0.0076,338.6],'MK4':[0.0123,110.0],'2MK5':[0.0020,48.6],'M6':[0.0017,108.7],'MS6':[0.0010,244.1]}},
+  N17:{z:-0.0001,c:{'Sa':[0.1179,349.7],'Ssa':[0.0293,234.1],'Mm':[0.0183,18.4],'Msf':[0.0150,235.5],'Mf':[0.0082,306.8],'2Q1':[0.0093,55.5],'SIGMA1':[0.0072,347.2],'Q1':[0.0749,50.9],'RHO1':[0.0147,331.1],'O1':[0.3838,66.8],'TAU1':[0.0069,157.2],'BET1':[0.0026,42.0],'M1':[0.0161,91.5],'CHI1':[0.0052,33.5],'PI1':[0.0113,126.2],'P1':[0.1175,167.6],'S1':[0.0020,183.5],'K1':[0.5112,136.4],'PSI1':[0.0112,242.0],'PHI1':[0.0158,283.6],'THE1':[0.0024,184.5],'J1':[0.0215,166.9],'SO1':[0.0202,38.8],'OO1':[0.0651,343.3],'EPS2':[0.0012,246.8],'2N2':[0.0038,271.7],'MU2':[0.0041,233.7],'N2':[0.0171,331.9],'NU2':[0.0017,260.7],'M2':[0.0887,354.1],'MKS2':[0.0071,148.6],'LAMDA2':[0.0019,229.0],'L2':[0.0027,174.2],'T2':[0.0039,107.8],'S2':[0.0483,121.2],'R2':[0.0027,106.1],'K2':[0.0261,244.8],'ETA2':[0.0033,266.8],'MO3':[0.0058,14.7],'M3':[0.0011,281.5],'MK3':[0.0027,56.0],'SK3':[0.0019,88.6],'MN4':[0.0034,181.3],'M4':[0.0082,207.9],'SN4':[0.0013,296.2],'MS4':[0.0079,335.1],'MK4':[0.0043,26.1],'S4':[0.0014,127.1],'2MK5':[0.0019,229.4],'M6':[0.0017,164.9],'MS6':[0.0018,282.6]}},
+  N18:{z:0.0002,c:{'Sa':[0.2912,1.8],'Ssa':[0.0278,307.9],'Mm':[0.0161,97.5],'Msf':[0.0239,124.5],'Mf':[0.0084,298.2],'2Q1':[0.0026,152.3],'SIGMA1':[0.0099,122.5],'Q1':[0.0318,107.7],'RHO1':[0.0048,21.9],'O1':[0.1782,129.2],'TAU1':[0.0083,248.8],'BET1':[0.0027,24.1],'M1':[0.0023,229.5],'CHI1':[0.0027,80.3],'PI1':[0.0080,126.0],'P1':[0.0390,227.7],'S1':[0.0132,107.3],'K1':[0.2034,207.1],'PSI1':[0.0089,36.4],'PHI1':[0.0094,7.1],'THE1':[0.0015,3.3],'J1':[0.0077,280.1],'SO1':[0.0123,120.7],'OO1':[0.0265,71.8],'EPS2':[0.0021,272.1],'2N2':[0.0021,219.9],'MU2':[0.0044,295.6],'N2':[0.0191,271.1],'NU2':[0.0035,177.6],'M2':[0.1170,294.3],'MKS2':[0.0102,91.1],'LAMDA2':[0.0037,214.0],'L2':[0.0054,104.5],'T2':[0.0075,10.5],'S2':[0.0444,77.3],'R2':[0.0034,70.2],'K2':[0.0304,211.4],'MSN2':[0.0013,247.6],'ETA2':[0.0034,214.2],'MO3':[0.0147,307.2],'M3':[0.0031,190.7],'MK3':[0.0158,41.7],'SK3':[0.0067,166.3],'MN4':[0.0031,290.1],'M4':[0.0099,307.6],'MS4':[0.0068,61.1],'MK4':[0.0076,95.9],'2MK5':[0.0046,88.8],'M6':[0.0023,206.4],'MS6':[0.0027,331.9]}},
+  N19:{z:0.0001,c:{'Sa':[0.2512,7.3],'Ssa':[0.0312,5.1],'Mm':[0.0178,99.1],'Msf':[0.0090,138.6],'Mf':[0.0053,328.7],'2Q1':[0.0014,76.2],'Q1':[0.0093,110.5],'RHO1':[0.0011,78.5],'O1':[0.0492,141.4],'TAU1':[0.0028,290.9],'BET1':[0.0012,92.3],'M1':[0.0011,10.0],'PI1':[0.0018,172.7],'P1':[0.0118,283.2],'S1':[0.0081,204.3],'K1':[0.0540,253.3],'PSI1':[0.0011,309.2],'PHI1':[0.0029,83.8],'J1':[0.0021,43.0],'SO1':[0.0062,190.9],'OO1':[0.0142,125.8],'2N2':[0.0014,104.6],'MU2':[0.0034,33.4],'N2':[0.0209,199.4],'NU2':[0.0021,163.6],'M2':[0.1051,215.1],'MKS2':[0.0116,349.4],'LAMDA2':[0.0024,233.3],'L2':[0.0037,75.3],'T2':[0.0054,257.5],'S2':[0.0392,321.0],'R2':[0.0053,338.8],'K2':[0.0206,98.6],'ETA2':[0.0025,76.1],'MO3':[0.0135,186.2],'M3':[0.0034,53.1],'MK3':[0.0162,250.4],'SK3':[0.0059,24.0],'M4':[0.0019,210.4],'MS4':[0.0016,200.0],'MK4':[0.0039,236.6],'S4':[0.0011,304.2],'M6':[0.0016,334.5],'MS6':[0.0018,100.8]}},
+  N20:{z:0.0002,c:{'Sa':[0.2179,356.1],'Ssa':[0.0183,326.1],'Mm':[0.0219,42.8],'Msf':[0.0147,79.3],'Mf':[0.0117,201.1],'2Q1':[0.0018,92.2],'SIGMA1':[0.0026,286.4],'Q1':[0.0092,129.6],'RHO1':[0.0016,12.7],'O1':[0.0554,162.7],'TAU1':[0.0028,314.1],'M1':[0.0024,343.7],'CHI1':[0.0011,207.5],'PI1':[0.0019,221.7],'P1':[0.0192,324.3],'S1':[0.0085,224.2],'K1':[0.0922,280.8],'PSI1':[0.0020,178.6],'PHI1':[0.0062,93.4],'THE1':[0.0031,34.9],'J1':[0.0063,20.4],'SO1':[0.0085,187.6],'OO1':[0.0191,155.3],'2N2':[0.0062,228.0],'MU2':[0.0091,42.0],'N2':[0.0305,181.8],'NU2':[0.0046,128.6],'M2':[0.1441,201.5],'MKS2':[0.0087,11.3],'LAMDA2':[0.0015,57.1],'L2':[0.0034,52.7],'T2':[0.0030,321.1],'S2':[0.0587,310.8],'R2':[0.0032,304.7],'K2':[0.0282,91.3],'MSN2':[0.0019,162.5],'ETA2':[0.0032,132.1],'MO3':[0.0153,193.4],'M3':[0.0035,101.5],'MK3':[0.0158,251.2],'SK3':[0.0078,48.0],'MN4':[0.0027,35.5],'M4':[0.0085,52.7],'MS4':[0.0099,165.0],'MK4':[0.0071,252.7],'S4':[0.0030,310.8],'2MK5':[0.0022,46.6]}},
+  N21:{z:0.0004,c:{'Sa':[0.1794,350.9],'Ssa':[0.0526,235.5],'Mm':[0.0174,332.2],'Msf':[0.0194,227.1],'Mf':[0.0117,276.0],'2Q1':[0.0019,111.7],'SIGMA1':[0.0038,156.2],'Q1':[0.0187,225.7],'RHO1':[0.0049,147.2],'O1':[0.1168,237.7],'TAU1':[0.0038,336.9],'BET1':[0.0028,80.2],'M1':[0.0056,300.5],'CHI1':[0.0034,208.9],'PI1':[0.0033,9.8],'P1':[0.0466,349.4],'S1':[0.0086,188.4],'K1':[0.2132,312.0],'PSI1':[0.0037,92.1],'PHI1':[0.0075,118.6],'THE1':[0.0027,11.3],'J1':[0.0115,8.8],'SO1':[0.0141,203.7],'OO1':[0.0298,158.3],'EPS2':[0.0010,26.1],'2N2':[0.0062,144.8],'MU2':[0.0071,29.2],'N2':[0.0271,147.5],'NU2':[0.0050,74.4],'M2':[0.1223,159.6],'MKS2':[0.0073,335.3],'LAMDA2':[0.0011,290.7],'L2':[0.0023,279.9],'S2':[0.0622,263.7],'K2':[0.0259,34.2],'MSN2':[0.0015,22.7],'ETA2':[0.0019,90.7],'MO3':[0.0075,36.7],'M3':[0.0021,320.6],'MK3':[0.0086,132.1],'SK3':[0.0033,239.6],'MN4':[0.0030,310.0],'M4':[0.0067,336.3],'SN4':[0.0013,79.3],'MS4':[0.0037,79.4],'MK4':[0.0012,194.4],'S4':[0.0019,171.2],'2MK5':[0.0060,307.9],'M6':[0.0034,102.9],'MS6':[0.0040,232.4]}}
+};
+const HII_Z_LAT = {N01:1.44,N02:1.61,N03:2.07,N04:2.23,N05:1.98,N06:1.71,N07:1.14,N08:1.97,N09:2.24,N10:1.22,N11:1.91,N12:1.25,N13:0.98,N14:0.73,N15:1.88,N16:1.00,N17:1.22,N18:0.43,N19:0.29,N20:0.37,N21:0.40};
+// Z_LAT (m) = round(|min| + 0.01, 2) of a 19-yr synthesis of the 9 model constituents (M2 S2 N2 K2 K1 O1 P1 Q1 M4)
+// of the fit above — the model z0 recipe. displayed LAT-basis level = y_MSL + Z_LAT.
+const HII_STEP_MS = 15 * 60000;                       // same 15-min step as the model
+const HII_WIN_BEFORE_D = 16, HII_WIN_AFTER_D = 31;    // same window as the Worker (≈ −15 d … +30 d)
 // v2.5.1: seasonal mean-level term, ALWAYS applied to model stations (no user toggle).
 // Sa fitted to daily low-pass levels of six cleaned gauges (AQP BQP ERLQ FULQ PLLQ SALQ, 2023-07..2026-06):
 // vector mean H = 0.227 m (sd 0.012), phi = 65.0 deg (sd 2.5) at epoch 2024-11-01 00:00 ICT.
 // Ssa omitted (phase not stable between years). Zero-mean over a year -> annual mean level and z0 unchanged.
-// The term depends only on the date, so it follows the season automatically; no yearly update is needed.
 const W_SA = 0.0410686; // deg/hour (365.2425 d)
 const SEASONAL = {
   epochMs: Date.parse('2024-11-01T00:00:00+07:00'),
-  k: 1.0,                              // offshore gauges (AQP, BQP) show no attenuation vs inshore gauges
+  k: 1.0,
   Sa: { H: 0.227, phi: 65.0 },
   source: 'Sa fitted to 6 cleaned gauges 2023-2026 (AQP BQP ERLQ FULQ PLLQ SALQ)'
 };
@@ -721,7 +774,7 @@ const Breaker = {
   recordSuccess() { this.fails = []; this.openedAt = 0; }
 };
 // ============================================================
-// 3. API — direct only, no proxy
+// 3. API — model stations only (Worker)
 // ============================================================
 async function fetchTides(lat, lon) {
   const cached = CacheKV.get(lat, lon);
@@ -744,19 +797,28 @@ async function fetchTides(lat, lon) {
     throw new Error('Network/API error. ' + (e.message || ''));
   }
 }
-// v2.5.0: HII series (hourly, MSL as published). Session cache only; Worker caches the file at the edge.
-const hiiCache = new Map();
-async function fetchHii(code) {
-  const hit = hiiCache.get(code);
-  if (hit && Date.now() - hit.ts < HII_CACHE_TTL_MS) return { payload: hit.payload, fromCache: true };
-  let r;
-  try { r = await fetch(`${HII_API}/series?code=${encodeURIComponent(code)}`, { mode: 'cors', signal: AbortSignal.timeout(15000) }); }
-  catch (e) { throw new Error(e.name === 'TimeoutError' ? 'HII timeout (15 s)' : 'HII network/CORS blocked — Worker may have crashed (check Worker logs)'); }
-  let body = null; try { body = await r.json(); } catch (_) {}
-  if (!r.ok) throw new Error(`HII HTTP ${r.status}${body && body.error ? ' — ' + body.error : ''}`);
-  if (!body || !Array.isArray(body.series) || !body.series.length) throw new Error('HII: no data in window');
-  hiiCache.set(code, { ts: Date.now(), payload: body });
-  return { payload: body, fromCache: false };
+// v2.5.2: HII prediction in the browser (pure; unit-tested). Returns MSL values as HII publishes them.
+function hiiPredict(code, tMs) {
+  const k = HII_CONST[code]; if (!k) return NaN;
+  const th = (tMs - HII_EPOCH_MS) / 3600000;
+  let y = k.z;
+  for (const n in k.c) { const c = k.c[n]; y += c[0] * Math.cos((HII_SPEED[n] * th - c[1]) * Math.PI / 180); }
+  return y;
+}
+function hiiSeries(code, startMs, endMs, stepMs = HII_STEP_MS) {
+  const out = [];
+  for (let t = startMs; t <= endMs; t += stepMs) out.push([t, +hiiPredict(code, t).toFixed(5)]);
+  return out;
+}
+// Same window/grid as the Worker payload, so model and HII share timestamps.
+function hiiPayload(code, nowMs = Date.now()) {
+  const day0 = dt.fromMillis(nowMs).setZone(USE_TZ).startOf('day').toMillis();
+  const startMs = day0 - HII_WIN_BEFORE_D * 86400000, endMs = day0 + HII_WIN_AFTER_D * 86400000;
+  return {
+    meta: { code, source: 'HII-derived harmonic constants (in app)', interval_min: 15,
+            start_iso: new Date(startMs).toISOString(), end_iso: new Date(endMs).toISOString() },
+    series: hiiSeries(code, startMs, endMs)
+  };
 }
 // ============================================================
 // 4. STATE
@@ -774,9 +836,10 @@ const state = {
   viewMinMs: null,
   viewMaxMs: null,
   busy: false,
-  lastAddTs: 0
+  lastAddTs: 0,
+  autoHii: null      // v2.6.0: code of the HII station auto-loaded from the list (replaced while browsing)
 };
-const hii = { stations: [], byCode: new Map(), layer: null, markers: {}, err: null };
+const hii = { stations: HII_SITES, byCode: new Map(HII_SITES.map(s => [s.code, s])), layer: null, markers: {} };
 // ============================================================
 // 5. UTILS
 // ============================================================
@@ -837,19 +900,16 @@ function lttb(data, threshold) {
 // ============================================================
 // 5a. DATUM + SEASONAL MATH (pure; unit-tested)
 // ============================================================
-// Seasonal mean-level anomaly (Sa) at time ms (m); zero-mean over a year.
 function seasonalAnom(ms) {
   const th = (ms - SEASONAL.epochMs) / 3600000;
   return SEASONAL.Sa.H * Math.cos((W_SA * th - SEASONAL.Sa.phi) * Math.PI / 180);
 }
-// HII published MSL value -> displayed LAT-basis value (HII's own seasonal content kept, as published).
+// HII MSL value -> displayed LAT-basis value (HII's own seasonal content kept, as published).
 function hiiToLat(code, vMsl) {
   const z = HII_Z_LAT[code];
   return z === undefined ? NaN : vMsl + z;
 }
-// Model (Worker) value -> displayed value. z0 and the LAT definition are untouched.
 function modelSeasonalAdj(code, ms, y) { return y + SEASONAL.k * (seasonalAnom(ms) - (SREF[code] || 0)); }
-// Strict local extrema of a [t,y] series (first sample of a flat top/bottom).
 function localExtrema(series) {
   const highs = [], lows = [];
   for (let i = 1; i < series.length - 1; i++) {
@@ -859,7 +919,7 @@ function localExtrema(series) {
   }
   return { highs, lows };
 }
-// Build st.payload (displayed) from st.raw (as received). st.raw is never mutated.
+// Build st.payload (displayed) from st.raw (as computed/received). st.raw is never mutated.
 function deriveStation(st) {
   const raw = st.raw; if (!raw) return;
   const series = st.source === 'hii'
@@ -885,7 +945,6 @@ function moonPhaseInfo(phase) {
   else { name = 'Waning Crescent'; emoji = '🌘'; }
   return { name, emoji, p, isSpring: (p < 0.06 || p > 0.94 || Math.abs(p - 0.5) < 0.06) };
 }
-// v2.3.3: moon phase glyph drawn from p (0 new · 0.5 full), same on every OS
 function moonSVG(p, size = 14) {
   const r = size / 2 - 0.5, c = size / 2, k = Math.cos(2 * Math.PI * p), rx = Math.abs(r * k), wax = p < 0.5;
   const s1 = wax ? 1 : 0, s2 = wax ? (k > 0 ? 0 : 1) : (k > 0 ? 1 : 0);
@@ -903,7 +962,6 @@ function drawMoon(ctx, x, y, r, p, lit, dark, edge) {
   if (edge) { ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.lineWidth = 0.75; ctx.strokeStyle = edge; ctx.stroke(); }
 }
 function phaseTag(p) { return (p < 0.25 || p > 0.75) ? 'New moon' : 'Full moon'; }
-// v2.3.4: phase event shown on ONE day only (closest local-noon to new/full moon)
 function phaseDist(p) { return Math.min(p, 1 - p, Math.abs(p - 0.5)); }
 function phaseAtNoon(day) { const q = SunCalc.getMoonIllumination(day.set({ hour: 12 }).toJSDate()).phase; return ((q % 1) + 1) % 1; }
 function phaseEventDay(day) {
@@ -939,7 +997,7 @@ function renderSunMoon() {
   while (d <= last && guard < 70) {
     const key = d.toFormat('yyyy-LL-dd');
     const sm = sunMoonForDay(key, primary.lat, primary.lon);
-        const ev = phaseEventDay(d);
+    const ev = phaseEventDay(d);
     const tagHtml = ev ? `<span class="sm-tag">${ev.tag}</span>` : '';
     const mr = smTime(sm.moonrise), ms = smTime(sm.moonset);
     rows.push(
@@ -1062,7 +1120,7 @@ const moonMarker = {
     ctx.save();
     let guard = 0;
     for (; day <= lastDay && guard < 70; day = day.plus({ days: 1 }), guard++) {
-            const ev = phaseEventDay(day);
+      const ev = phaseEventDay(day);
       if (!ev) continue;
       const t = day.set({ hour: 12 }).toMillis();
       if (t < min || t > max) continue;
@@ -1082,7 +1140,6 @@ function onNavComplete() {
     if (!Number.isFinite(min) || !Number.isFinite(max)) return;
     state.userPanned = true;
     state.viewMinMs = min; state.viewMaxMs = max;
-    // v2.3.2: mirror the panned/zoomed window onto the day-axis
     chart.options.scales.xDate.min = min;
     chart.options.scales.xDate.max = max;
     chart.update('none');
@@ -1106,11 +1163,9 @@ function initChart() {
           grid: { color: getCSS('--border') },
           position: 'bottom'
         },
-        // v2.3.2 fix: dedicated day-axis so the DATE is always visible
-        // (single time-axis only showed HH:mm for intraday views).
         xDate: {
           type: 'time',
-          display: true, // v2.3.1: force-render even though no dataset binds here
+          display: true,
           adapters: { date: { zone: USE_TZ } },
           time: { unit: 'day', displayFormats: { day: 'EEE dd LLL' } },
           ticks: { color: getCSS('--txt-2'), font: { size: 11, weight: '600' }, autoSkip: true, maxTicksLimit: 16 },
@@ -1216,13 +1271,11 @@ function currentViewRange() {
   }
   return { startMs, endMs };
 }
-// v2.3.2: force the visible x-range through the zoom plugin so a stored
-// zoom/pan transform cannot "stick" and block quick-range buttons.
 function applyXRange(startMs, endMs) {
   if (!chart) return;
   chart.options.scales.x.min = startMs;
   chart.options.scales.x.max = endMs;
-  chart.options.scales.xDate.min = startMs;   // v2.3.2: keep day-axis in sync
+  chart.options.scales.xDate.min = startMs;
   chart.options.scales.xDate.max = endMs;
   chart.update('none');
   if (typeof chart.zoomScale === 'function') {
@@ -1250,19 +1303,13 @@ function refinedExtremaFor(st) {
   const series = st.payload.series || [];
   const idxByT = new Map();
   for (let i = 0; i < series.length; i++) idxByT.set(series[i][0], i);
-  const highs = (st.payload.highs || []).map(([t, y]) => {
+  const ref = (arr, type) => (arr || []).map(([t, y]) => {
     const i = idxByT.has(t) ? idxByT.get(t) : -1;
-    if (i < 0) return { t, y, type: 'High' };
+    if (i < 0) return { t, y, type };
     const r = parabolicRefine(series, i);
-    return { t: r.t, y: r.y, type: 'High' };
+    return { t: r.t, y: r.y, type };
   });
-  const lows = (st.payload.lows || []).map(([t, y]) => {
-    const i = idxByT.has(t) ? idxByT.get(t) : -1;
-    if (i < 0) return { t, y, type: 'Low' };
-    const r = parabolicRefine(series, i);
-    return { t: r.t, y: r.y, type: 'Low' };
-  });
-  st._refinedCache = { highs, lows };
+  st._refinedCache = { highs: ref(st.payload.highs, 'High'), lows: ref(st.payload.lows, 'Low') };
   return st._refinedCache;
 }
 // ============================================================
@@ -1281,7 +1328,7 @@ function renderChart() {
       label: isHii ? `${st.code} · HII` : st.code, data: series,
       borderColor: st.color, backgroundColor: st.color,
       borderWidth: 2, pointRadius: 0, pointHoverRadius: 3,
-      borderDash: isHii ? [6, 4] : [],      // v2.5.0: dashed = HII tide table, solid = model
+      borderDash: isHii ? [6, 4] : [],
       tension: 0.3, order: 2
     });
     if (state.showHL) {
@@ -1298,13 +1345,9 @@ function renderChart() {
     }
   }
   chart.data.datasets = datasets;
-  if (!state.userPanned) {
-    // v2.3.2: use applyXRange (zoomScale) instead of only setting options,
-    // so quick-range/date-range changes always move the axis.
-    applyXRange(startMs, endMs);
-  } else {
-    chart.update('none');
-  }
+  chart.options.plugins.legend.display = datasets.filter(d => !d._isHL).length > 1;   // v2.6.0
+  if (!state.userPanned) applyXRange(startMs, endMs);
+  else chart.update('none');
   if (state.stations.size > 0 && datasets.length === 0) {
     setMsg('Selected range is outside the API payload window.', 'warn');
   }
@@ -1319,53 +1362,66 @@ function renderChartNote() {
   const parts = [];
   if (hasModel) {
     const { startMs, endMs } = currentViewRange();
-    parts.push(`Model levels include the <b>seasonal mean level</b> (Sa): ${fmtSigned(seasonalAnom((startMs + endMs) / 2))} m for this view (range ±${SEASONAL.Sa.H.toFixed(2)} m over the year). Astronomical-only values are exported as <b>CODE_astro_m</b>.`);
+    parts.push(`Model incl. seasonal level <b>${fmtSigned(seasonalAnom((startMs + endMs) / 2))} m</b>.`);
   }
   if (hasHii) {
-    parts.push('<b>HII</b> (dashed) = tide-table prediction, MSL + Z<sub>LAT</sub> (derived LAT). Coastal ≠ offshore: compare timing and range, not level.');
+    parts.push('<b>HII</b> dashed = coastal, derived LAT: compare timing, not level.');
   }
   el.hidden = parts.length === 0;
-  el.innerHTML = parts.join(' ');
+  el.innerHTML = parts.join(' · ') + ' <a href="#tips" class="note-more">Details</a>';
+}
+// v2.6.0: day grid — one card per day; highs/lows per station; sunrise/sunset + moon of the primary station.
+function hlDays(startMs, endMs) {
+  const out = []; let d = dt.fromMillis(startMs).setZone(USE_TZ).startOf('day'); let g = 0;
+  const last = dt.fromMillis(endMs).setZone(USE_TZ).startOf('day').toMillis();
+  while (d.toMillis() <= last && g < 70) { out.push(d); d = d.plus({ days: 1 }); g++; }
+  return out;
 }
 function renderHL() {
   const div = document.getElementById('hl');
+  const tag = document.getElementById('dgSunTag');
+  if (tag) tag.textContent = '';
   if (state.stations.size === 0) {
-    div.innerHTML = '<div class="small" style="text-align:center; padding:20px;">Compute to see extrema.</div>';
+    div.innerHTML = '<div class="small" style="text-align:center; padding:12px;">Add a station to see highs and lows.</div>';
     return;
   }
   const { startMs, endMs } = currentViewRange();
-  const map = new Map();
-  for (const st of state.stations.values()) {
-    if (!st.payload) continue;
+  const sts = [...state.stations.values()].filter(st => st.payload);
+  const multi = sts.length > 1;
+  const byDay = new Map();
+  for (const st of sts) {
     const { highs, lows } = refinedExtremaFor(st);
     for (const p of [...highs, ...lows]) {
       if (p.t < startMs || p.t > endMs) continue;
       const k = fmtDate(p.t);
-      if (!map.has(k)) map.set(k, []);
-      map.get(k).push({ code: st.code, src: st.source, color: st.color, type: p.type, t: p.t, y: p.y });
+      if (!byDay.has(k)) byDay.set(k, new Map());
+      const m = byDay.get(k); if (!m.has(st.code)) m.set(st.code, []);
+      m.get(st.code).push({ type: p.type, t: p.t, y: p.y });
     }
   }
-  const days = [...map.keys()].sort();
-  if (days.length === 0) {
-    div.innerHTML = '<div class="small" style="text-align:center; padding:20px;">No extrema in range.</div>';
-    return;
-  }
-  // v2.3.3: one table, one sticky header; Station column only when >1 station
-  const multi = state.stations.size > 1, cols = multi ? 4 : 3;
+  const primary = state.primaryCode ? state.stations.get(state.primaryCode) : null;
+  const sun = state.showSM && HAS_SUNCALC && primary;
+  if (sun && tag) tag.textContent = ' · sun/moon at ' + primary.code;
   const nowMs = Date.now(), todayKey = fmtDate(nowMs);
-  const parts = ['<table><thead><tr><th>Type</th>' + (multi ? '<th>Station</th>' : '') +
-    '<th class="num c-time">Time</th><th class="num c-lvl">Level (m)</th></tr></thead><tbody>'];
-  for (const d of days) {
-    const isToday = d === todayKey;
-    parts.push(`<tr class="day-row${isToday ? ' today' : ''}"><td colspan="${cols}">${dt.fromISO(d, { zone: USE_TZ }).toFormat('EEE dd MMM yyyy')}${isToday ? ' · Today' : ''}</td></tr>`);
-    const rows = map.get(d).sort((a,b) => a.t - b.t);
-    for (const r of rows) {
-      parts.push(`<tr${r.t < nowMs ? ' class="past"' : ''}><td class="hl-type ${r.type}"><span class="ar">${r.type === 'High' ? '↑' : '↓'}</span>${r.type}</td>` +
-        (multi ? `<td class="hl-st"><span class="hl-station-tag" style="background:${r.color}"></span>${r.code}${r.src === 'hii' ? '<span class="src-tag hii">HII</span>' : ''}</td>` : '') +
-        `<td class="num">${fmtTime(r.t)}</td><td class="num">${(+r.y).toFixed(2)}</td></tr>`);
+  const parts = ['<div class="dg">'];
+  for (const day of hlDays(startMs, endMs)) {
+    const key = day.toFormat('yyyy-LL-dd'), isToday = key === todayKey;
+    parts.push(`<div class="dg-day${isToday ? ' today' : ''}" data-day="${key}"><div class="dg-h"><span>${day.toFormat('EEE dd MMM')}</span>${isToday ? '<span class="tdy">Today</span>' : ''}</div>`);
+    const m = byDay.get(key);
+    if (!m) parts.push('<div class="dg-none">—</div>');
+    else for (const st of sts) {
+      const evs = m.get(st.code); if (!evs) continue;
+      if (multi) parts.push(`<div class="dg-st"><i style="background:${st.color}"></i>${st.code}${st.source === 'hii' ? ' · HII' : ''}</div>`);
+      for (const r of evs.sort((a, b) => a.t - b.t))
+        parts.push(`<div class="dg-ev ${r.type}${r.t < nowMs ? ' past' : ''}" title="${r.type}"><span class="ar">${r.type === 'High' ? '↑' : '↓'}</span><span>${fmtTime(r.t)}</span><span class="lv">${(+r.y).toFixed(2)}</span></div>`);
     }
+    if (sun) {
+      const sm = sunMoonForDay(key, primary.lat, primary.lon), ev = phaseEventDay(day);
+      parts.push(`<div class="dg-sun"><span title="Sunrise–sunset">☀ ${smTime(sm.sunrise)}–${smTime(sm.sunset)}</span><span title="${sm.phase.name}">${moonSVG(sm.phase.p, 11)}${sm.illum}%</span>${ev ? `<span class="ph">${ev.tag}</span>` : ''}</div>`);
+    }
+    parts.push('</div>');
   }
-    parts.push('</tbody></table>');
+  parts.push('</div>');
   div.innerHTML = parts.join('');
 }
 function renderMeta() {
@@ -1394,15 +1450,15 @@ function renderMeta() {
   const e = m.end_iso ? dt.fromISO(m.end_iso).setZone(USE_TZ).toFormat('yyyy-LL-dd') : '—';
   document.getElementById('kv-win').textContent = `${s} → ${e}`;
   if (isHii) {
-    document.getElementById('kv-ll').textContent = '— (tide table)';
-    document.getElementById('kv-int').textContent = '60 min';
+    document.getElementById('kv-ll').textContent = '— (station constants)';
+    document.getElementById('kv-int').textContent = '15 min';
     zl.textContent = 'Z_LAT offset';
     document.getElementById('kv-z0').textContent = `+${HII_Z_LAT[primary.code].toFixed(2)} m (MSL→LAT)`;
-    seasEl.textContent = 'as published by HII';
-    document.getElementById('kv-src').textContent = 'HII FEWS · prediction';
+    seasEl.textContent = 'included (HII Sa/Ssa)';
+    document.getElementById('kv-src').textContent = 'in app · HII-derived constants';
     const convEl = document.getElementById('kv-conv');
-    convEl.textContent = 'MSL + Z_LAT (derived, z0 recipe)';
-    convEl.title = 'Z_LAT = round(|min| + 0.01, 2) of a 19-yr synthesis of M2 S2 N2 K2 K1 O1 P1 Q1 M4 fitted to the HII series; no nodal; not an official chart datum';
+    convEl.textContent = `${Object.keys(HII_CONST[primary.code].c).length} constituents · no nodal`;
+    convEl.title = 'Harmonic constants fitted to HII FEWS tide tables 2026-08..2027-11; Z_LAT = round(|min| + 0.01, 2) of a 19-yr synthesis of M2 S2 N2 K2 K1 O1 P1 Q1 M4; not an official chart datum';
     return;
   }
   const nodeNm = distNm(primary.lat, primary.lon, +m.lat, +m.lon);
@@ -1458,7 +1514,6 @@ function presetInfo(code) {
 async function addStation(code, lat, lon, opts = {}) {
   const isCustom = !!opts.isCustom;
   const info = presetInfo(code);
-  // v2.3.2: custom points disabled — API only serves preset stations.
   if (isCustom || (!ALLOW_CUSTOM_POINTS && !info)) {
     toast('Custom points are disabled — please pick a preset station.', 'warn', 3000);
     return;
@@ -1502,13 +1557,14 @@ async function computeStation(st) {
   setMsg('Computing ' + st.code + '…', 'info');
   document.getElementById('chartSkel').classList.add('on');
   try {
-    const { payload, fromCache } = st.source === 'hii' ? await fetchHii(st.code) : await fetchTides(st.lat, st.lon);
-    if (!payload || !Array.isArray(payload.series) || payload.series.length === 0) throw new Error('No data returned by API.');
+    let payload, fromCache;
+    if (st.source === 'hii') { payload = hiiPayload(st.code); fromCache = false; }   // v2.5.2: local, no request
+    else ({ payload, fromCache } = await fetchTides(st.lat, st.lon));
+    if (!payload || !Array.isArray(payload.series) || payload.series.length === 0) throw new Error('No data returned.');
     st.raw = payload;
     st.fromCache = fromCache;
     deriveStation(st);
-    if (st.source === 'hii' && payload.meta && payload.meta.partial) toast(`${st.code}: HII data does not cover the full window (gap shown).`, 'warn', 3500);
-    setMsg(fromCache ? `✓ ${st.code} (cache)` : `✓ ${st.code} (fresh)`, 'success');
+    setMsg(`✓ ${st.code} loaded`, 'success');
     renderAll();
   } catch (e) {
     state.stations.delete(st.code);
@@ -1528,6 +1584,7 @@ async function computeStation(st) {
 function removeStation(code) {
   const st = state.stations.get(code);
   if (!st) return;
+  if (state.autoHii === code) state.autoHii = null;
   if (st.marker) map.removeLayer(st.marker);
   state.stations.delete(code);
   if (state.primaryCode === code) {
@@ -1555,15 +1612,12 @@ function isDarkNow() {
 }
 function applyMapTheme() {
   if (!map) return;
-  // v2.3.3: single Esri Ocean basemap; dimmed by CSS in dark theme
   map.getContainer().classList.toggle('map-dark', isDarkNow());
 }
-// v2.3.4: de-clutter close pairs (SBWA/SGWH share latitude); 'auto' flips labels away from map edge
 const LABEL_DIR = { SBWA: 'left', SGWH: 'right' };
 function initMap() {
   map = L.map('map', { zoomControl: true, dragging: true, tap: true }).setView([9.5, 101.5], 6);
-  // v2.3.3: CARTO raster now needs an API key -> keyless Esri Ocean (same as DistanceMap)
-    baseTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
+  baseTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}', {
     maxZoom: 14, maxNativeZoom: 13, attribution: 'Tiles &copy; Esri &mdash; GEBCO, NOAA, Garmin and other contributors'
   }).addTo(map);
   applyMapTheme();
@@ -1571,12 +1625,13 @@ function initMap() {
     [[GRID_BBOX.lat_min, GRID_BBOX.lon_min], [GRID_BBOX.lat_max, GRID_BBOX.lon_max]],
     { color: '#94a3b8', weight: 1, fill: false, dashArray: '4,4', interactive: false }
   ).addTo(map);
-  const normal = { radius: 4, color: '#475569', fillColor: '#ffffff', fillOpacity: 1, weight: 1.5 }; // v2.3.4: neutral when inactive
+  const normal = { radius: 4, color: '#475569', fillColor: '#ffffff', fillOpacity: 1, weight: 1.5 };
   const selected = { radius: 7, color: '#ffffff', fillColor: '#0284c7', fillOpacity: 1, weight: 2.5 };
   for (const [code, v] of Object.entries(STATIONS)) {
     const m = L.circleMarker([v.lat, v.lon], normal).addTo(map);
-        const dir = LABEL_DIR[code] || 'auto';
+    const dir = LABEL_DIR[code] || 'auto';
     m.bindTooltip(code, { permanent: true, direction: dir, offset: [dir === 'left' ? -6 : 6, 0], className: 'station-label' });
+    m._labelPerm = true;
     m.on('click', () => {
       const sEl = document.getElementById('station');
       sEl.value = code; sEl.dispatchEvent(new Event('change'));
@@ -1584,27 +1639,21 @@ function initMap() {
     });
     presetMarkers[code] = { marker: m, normal, selected };
   }
-  // v2.3.2: custom-point map clicks DISABLED (API serves preset stations only).
-  // Preset markers above remain clickable. No arbitrary lat/lon "Add to Plot".
-  if (ALLOW_CUSTOM_POINTS) {
-    map.on('click', (e) => {
-      const lat = +e.latlng.lat.toFixed(5);
-      const lon = +e.latlng.lng.toFixed(5);
-      document.getElementById('lat').value = lat;
-      document.getElementById('lon').value = lon;
-      const popupId = 'popupAdd_' + Date.now() + '_' + Math.floor(Math.random()*1000);
-      const p = L.popup()
-        .setLatLng(e.latlng)
-        .setContent(
-          `<div style="font-size:12px;"><b>Custom Point</b><br>${lat.toFixed(4)}, ${lon.toFixed(4)}<br>` +
-          `<button style="margin-top:6px; padding:4px 10px; background:#0284c7; color:#fff; border:none; border-radius:6px; cursor:pointer;" id="${popupId}">+ Add to Plot</button></div>`
-        );
-      p.on('add', () => {
-        const b = document.getElementById(popupId);
-        if (b) b.addEventListener('click', () => { map.closePopup(); addCustomFromInputs(); }, { once: true });
-      });
-      p.openOn(map);
-    });
+  map.on('zoomend', updateLabels);
+}
+// v2.6.0: permanent labels only when zoomed in (>= LABEL_ZOOM) or for active stations; hover tooltip otherwise.
+const LABEL_ZOOM = 8;
+function labelPermanent(code, zoom) { return zoom >= LABEL_ZOOM || state.stations.has(code); }
+function updateLabels() {
+  if (!map) return;
+  const z = map.getZoom();
+  for (const [code, obj] of Object.entries(presetMarkers)) {
+    const want = labelPermanent(code, z), m = obj.marker;
+    if (m._labelPerm === want) continue;
+    const dir = LABEL_DIR[code] || 'auto';
+    m.unbindTooltip();
+    m.bindTooltip(code, { permanent: want, direction: dir, offset: [dir === 'left' ? -6 : 6, 0], className: 'station-label' });
+    m._labelPerm = want;
   }
 }
 function addMarker(st) {
@@ -1626,13 +1675,14 @@ function highlightMarkers() {
     if (isPrimary) obj.marker.bringToFront();
   }
   refreshHiiMarkers();
+  updateLabels();
   if (state.primaryCode) {
     const st = state.stations.get(state.primaryCode);
     if (st) map.setView([st.lat, st.lon], Math.max(7, map.getZoom()));
   }
 }
 // ============================================================
-// 11b. HII COASTAL STATIONS (map layer + station list)
+// 11b. HII COASTAL STATIONS (map layer + station list; all local)
 // ============================================================
 function hiiEsc(x) { return String(x).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
 function distNm(lat1, lon1, lat2, lon2) {
@@ -1640,18 +1690,27 @@ function distNm(lat1, lon1, lat2, lon2) {
   const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(dLon / 2) ** 2;
   return 2 * 3440.065 * Math.asin(Math.sqrt(a));
 }
-function hiiTime(ms) { return Number.isFinite(ms) ? dt.fromMillis(ms).setZone(USE_TZ).toFormat('HH:mm') : '—'; }
+// Today's highest/lowest level (LAT basis) from the local constants, 5-min grid (pure; unit-tested).
+function hiiDayExtremes(code, dayStartMs) {
+  let hi = { v: -Infinity, t: NaN }, lo = { v: Infinity, t: NaN };
+  for (let t = dayStartMs; t < dayStartMs + 86400000; t += 300000) {
+    const v = hiiToLat(code, hiiPredict(code, t));
+    if (v > hi.v) hi = { v, t };
+    if (v < lo.v) lo = { v, t };
+  }
+  return { hi, lo };
+}
 function hiiPopup(s) {
   const p = state.primaryCode ? state.stations.get(state.primaryCode) : null;
   const d = p ? `<tr><td>From ${hiiEsc(p.code)}</td><td>${distNm(p.lat, p.lon, s.lat, s.lon).toFixed(1)} NM</td></tr>` : '';
-  const stale = s.stale ? `<div class="warn">Data date ${hiiEsc(s.date)} ≠ today</div>` : '';
-  const hi = hiiToLat(s.code, s.max.v), lo = hiiToLat(s.code, s.min.v);
+  const day0 = todayMidnightMs();
+  const { hi, lo } = hiiDayExtremes(s.code, day0);
   const on = state.stations.has(s.code);
   return `<div class="hii-pop"><b>${hiiEsc(s.code)} · ${hiiEsc(s.nameEN)}</b><br><span class="small">${hiiEsc(s.nameTH)}</span>
-<table><tr><td>Date</td><td>${hiiEsc(s.date)}</td></tr>
-<tr><td>High</td><td>${hi.toFixed(2)} m @ ${hiiTime(s.max.t)}</td></tr>
-<tr><td>Low</td><td>${lo.toFixed(2)} m @ ${hiiTime(s.min.t)}</td></tr>${d}</table>
-${stale}<span class="pill pill-muted">HII · MSL→LAT derived</span> <span class="small">hourly · UTC+7</span>
+<table><tr><td>Date</td><td>${fmtDate(day0)}</td></tr>
+<tr><td>Highest</td><td>${hi.v.toFixed(2)} m @ ${fmtTime(hi.t)}</td></tr>
+<tr><td>Lowest</td><td>${lo.v.toFixed(2)} m @ ${fmtTime(lo.t)}</td></tr>${d}</table>
+<span class="pill pill-muted">HII-derived · LAT basis</span> <span class="small">UTC+7</span>
 <div style="margin-top:8px;"><button class="btn" data-hii-add="${hiiEsc(s.code)}">${on ? 'Remove from chart' : 'Add to chart'}</button></div></div>`;
 }
 function hiiIconFor(code) {
@@ -1675,6 +1734,7 @@ function drawHiiLayer() {
         const b = e.popup.getElement() && e.popup.getElement().querySelector('[data-hii-add]');
         if (b) b.addEventListener('click', () => {
           map.closePopup();
+          state.autoHii = null;
           if (state.stations.has(s.code)) removeStation(s.code); else addStation(s.code, s.lat, s.lon);
         }, { once: true });
       })
@@ -1686,40 +1746,20 @@ function updateStationCoord() {
   const sel = document.getElementById('station');
   const i = presetInfo(sel.value);
   document.getElementById('stationCoord').textContent = i
-    ? `${i.lat.toFixed(4)}° N · ${i.lon.toFixed(4)}° E (WGS84) · ${i.source === 'hii' ? 'HII tide table (MSL→LAT derived)' : 'Model (LAT)'}`
+    ? `${i.lat.toFixed(4)}° N · ${i.lon.toFixed(4)}° E (WGS84) · ${i.source === 'hii' ? 'HII coastal (computed in app, LAT-derived)' : 'Model (LAT)'}`
     : '—';
 }
-// Unified preset list: model stations + HII stations (separate optgroups, so the data source is always visible).
 function renderStationSelect() {
   const sel = document.getElementById('station');
   const cur = sel.value;
   const model = Object.keys(STATIONS).sort((a, b) => a.localeCompare(b));
   let html = '<optgroup label="Model · offshore (LAT)">' + model.map(c => `<option value="${c}">${c}</option>`).join('') + '</optgroup>';
-  if (hii.stations.length) {
-    const h = [...hii.stations].sort((a, b) => a.code.localeCompare(b.code));
-    html += '<optgroup label="HII · coastal tide table (derived LAT)">' +
-      h.map(s => `<option value="${hiiEsc(s.code)}">${hiiEsc(s.code)} · ${hiiEsc(s.nameEN)}</option>`).join('') + '</optgroup>';
-  }
+  const h = [...hii.stations].sort((a, b) => a.code.localeCompare(b.code));
+  html += '<optgroup label="HII · coastal (derived LAT)">' +
+    h.map(s => `<option value="${hiiEsc(s.code)}">${hiiEsc(s.code)} · ${hiiEsc(s.nameEN)}</option>`).join('') + '</optgroup>';
   sel.innerHTML = html;
   if (cur && presetInfo(cur)) sel.value = cur;
   updateStationCoord();
-}
-async function loadHiiStations() {
-  // One request per page load; independent of GoT Breaker/CacheKV/MAX_STATIONS.
-  try {
-    const r = await fetch(`${HII_API}/stations`, { mode: 'cors' });
-    if (!r.ok) throw new Error(`HII ${r.status}`);
-    const j = await r.json();
-    // only stations with a derived Z_LAT (N01–N21, Gulf of Thailand)
-    hii.stations = (j.stations || []).filter(s => HII_Z_LAT[s.code] !== undefined && Number.isFinite(s.lat) && Number.isFinite(s.lon));
-    hii.byCode = new Map(hii.stations.map(s => [s.code, s]));
-    hii.err = null;
-    renderStationSelect();
-    drawHiiLayer();
-  } catch (e) {
-    hii.err = e.message || 'error';
-    toast('HII coastal stations unavailable (' + hii.err + ').', 'warn', 3500);
-  }
 }
 function locateUser() {
   if (!navigator.geolocation) { toast('Geolocation not supported.', 'error'); return; }
@@ -1738,7 +1778,6 @@ function locateUser() {
 // ============================================================
 // 12. EXPORTS
 // ============================================================
-// Pure CSV builder. stations: [{code, source, payload, raw}]. Returns text or null when no rows.
 function buildCsv({ stations, startMs, endMs, primaryMeta }) {
   const meta = primaryMeta || {};
   const timeSet = new Set();
@@ -1756,7 +1795,7 @@ function buildCsv({ stations, startMs, endMs, primaryMeta }) {
   const modelSts = stations.filter(s => s.source !== 'hii');
   const lines = [];
   lines.push('sep=,');
-  lines.push('# Gulf of Thailand Tide Analytics v2.5.1 export');
+  lines.push('# Gulf of Thailand Tide Analytics v2.6.0 export');
   lines.push('# Sources: ' + stations.map(s => `${s.code}=${s.source === 'hii' ? 'HII' : 'model'}`).join(' '));
   lines.push('# Convention: effective harmonic constants; NO nodal AF/f/u correction');
   lines.push('# Datum: model z0 = LAT; HII levels are derived LAT-basis (see below)');
@@ -1768,13 +1807,12 @@ function buildCsv({ stations, startMs, endMs, primaryMeta }) {
     lines.push('# Model CODE_astro_m = astronomical tide from the company constants (Worker output, unchanged)');
   }
   if (hiiSts.length) {
-    lines.push('# HII: FEWS tide-table PREDICTIONS, hourly. CODE_m = MSL value + Z_LAT (derived LAT, z0 recipe round(|min|+0.01,2), 9 constituents, no nodal; NOT an official chart datum); CODE_MSL_raw_m = as published');
+    lines.push('# HII: computed in app from harmonic constants fitted to HII FEWS tide tables 2026-08..2027-11 (no nodal; incl. Sa/Ssa). CODE_MSL_m = MSL level; CODE_m = CODE_MSL_m + Z_LAT (derived LAT, z0 recipe round(|min|+0.01,2); NOT an official chart datum)');
     lines.push('# HII Z_LAT (m): ' + hiiSts.map(s => `${s.code}=${HII_Z_LAT[s.code].toFixed(2)}`).join(' '));
-    lines.push('# HII values exist at whole hours only; other rows are blank for HII columns');
   }
   lines.push('# Export window local: ' + fmtDate(startMs) + ' to ' + fmtDate(endMs));
   const head = ['timestamp_ms', 'datetime_local', 'date_local', 'time_local'];
-  for (const c of cols) head.push(c.st.code + '_m', c.st.code + (c.st.source === 'hii' ? '_MSL_raw_m' : '_astro_m'));
+  for (const c of cols) head.push(c.st.code + '_m', c.st.code + (c.st.source === 'hii' ? '_MSL_m' : '_astro_m'));
   lines.push(head.join(','));
   for (const t of times) {
     const d = dt.fromMillis(t).setZone(USE_TZ);
@@ -1853,13 +1891,11 @@ function setActiveSeg(days) {
     });
   });
 }
-// v2.3.2: clear the date-range inputs so a lingering custom range can't
-// silently override the quick-range selection.
 function clearDateInputs() {
   const dsr = document.getElementById('dateStart');
   const der = document.getElementById('dateEnd');
   if (dsr) dsr.value = '';
-    if (der) der.value = '';
+  if (der) der.value = '';
   state.dateStartMs = null; state.dateEndMs = null;
   const cr = document.getElementById('customRange');
   if (cr) cr.classList.remove('on');
@@ -1886,6 +1922,7 @@ function bindEvents() {
   const sel = document.getElementById('station');
   renderStationSelect();
   sel.addEventListener('change', updateStationCoord);
+  sel.addEventListener('change', () => scheduleAutoHii(sel.value));
   const runFn = () => {
     if (state.busy) { toast('Please wait for the current request…', 'warn'); return; }
     const code = sel.value;
@@ -1894,25 +1931,24 @@ function bindEvents() {
     if (!v) return;
     addStation(code, v.lat, v.lon);
   };
-  document.getElementById('run').addEventListener('click', runFn);
-  document.getElementById('runMobile').addEventListener('click', runFn);
+  document.getElementById('run').addEventListener('click', () => { state.autoHii = null; runFn(); });
+  document.getElementById('runMobile').addEventListener('click', () => { state.autoHii = null; runFn(); });
   ['viewSeg','viewSegMobile'].forEach(id => {
     document.querySelectorAll(`#${id} .seg`).forEach(btn => {
-              btn.addEventListener('click', () => {
-          if (btn.dataset.days === 'custom') { openCustom(); return; }
-          if (btn.dataset.days === 'today') { goToday(); return; }
+      btn.addEventListener('click', () => {
+        if (btn.dataset.days === 'custom') { openCustom(); return; }
+        if (btn.dataset.days === 'today') { goToday(); return; }
         applyViewDays(+btn.dataset.days);
       });
     });
   });
-  // v2.3.2: custom-point add button is hidden & guarded; keep listener defensive.
   const addBtn = document.getElementById('addCustomBtn');
   if (addBtn) addBtn.addEventListener('click', addCustomFromInputs);
   document.getElementById('chips').addEventListener('click', (e) => {
     const rm = e.target.closest('[data-rm]');
     if (rm) { removeStation(rm.getAttribute('data-rm')); return; }
     const chip = e.target.closest('[data-code]');
-        if (chip) {
+    if (chip) {
       state.primaryCode = chip.getAttribute('data-code');
       if (presetInfo(state.primaryCode)) { sel.value = state.primaryCode; updateStationCoord(); }
       renderAll();
@@ -1928,23 +1964,26 @@ function bindEvents() {
     state.useDateRange = true;
     state.userPanned = false;
     state.viewMinMs = null; state.viewMaxMs = null;
-          setActiveSeg('custom'); // v2.3.4: explicit range = Custom
+    setActiveSeg('custom');
     renderAll();
   };
-      // v2.3.4: Custom prefills the current view so the selection never lies
-    function openCustom() {
-      document.getElementById('customRange').classList.add('on');
-      const pw = payloadWindow();
-      if (pw) { dsr.min = der.min = fmtDate(pw.min); dsr.max = der.max = fmtDate(pw.max); }
-      if (!dsr.value || !der.value) {
-        const { startMs, endMs } = currentViewRange();
-        dsr.value = fmtDate(startMs); der.value = fmtDate(endMs);
-      }
-      onDateChange();
-      dsr.focus();
+  function openCustom() {
+    document.getElementById('customRange').classList.add('on');
+    const pw = payloadWindow();
+    if (pw) { dsr.min = der.min = fmtDate(pw.min); dsr.max = der.max = fmtDate(pw.max); }
+    if (!dsr.value || !der.value) {
+      const { startMs, endMs } = currentViewRange();
+      dsr.value = fmtDate(startMs); der.value = fmtDate(endMs);
     }
-    dsr.addEventListener('change', onDateChange);
+    onDateChange();
+    dsr.focus();
+  }
+  dsr.addEventListener('change', onDateChange);
   der.addEventListener('change', onDateChange);
+  document.getElementById('chartNote').addEventListener('click', (e) => {   // v2.6.0: "Details" opens the tip
+    const a = e.target.closest('.note-more'); if (!a) return;
+    e.preventDefault(); const t = document.getElementById('tips'); t.open = true; t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   document.getElementById('csv').addEventListener('click', exportCSV);
   document.getElementById('png').addEventListener('click', exportPNG);
   document.getElementById('showHL').addEventListener('change', (e) => { state.showHL = e.target.checked; renderChart(); });
@@ -1952,13 +1991,14 @@ function bindEvents() {
     state.showSM = e.target.checked;
     document.querySelector('.area-sm').style.display = state.showSM ? '' : 'none';
     if (state.showSM) renderSunMoon();
+    renderHL();
     if (chart) chart.update('none');
   });
   document.getElementById('resetZoomBtn').addEventListener('click', () => { if (chart) chart.resetZoom(); goToday(); });
   document.getElementById('locateBtn').addEventListener('click', locateUser);
   document.getElementById('themeBtn').addEventListener('click', toggleTheme);
   document.getElementById('helpBtn').addEventListener('click', () => {
-    toast('C=Compute · T=Today · 1/3/7=View · E=CSV · P=PNG · D=Theme', 'info', 4200);
+    toast('C=Add station · T=Today · 1/3/7=View · E=CSV · P=PNG · D=Theme', 'info', 4200);
   });
   document.addEventListener('keydown', (e) => {
     if (e.target.matches('input, select, textarea')) return;
@@ -1982,19 +2022,32 @@ function bindEvents() {
     });
   }
 }
-// v2.3.2: retained but guarded — custom points disabled at API level.
+// v2.6.0: HII stations are computed in the app (no Worker request), so selecting one loads it automatically.
+// While browsing the list, the previously auto-loaded HII station is replaced instead of piling up.
+// Model stations still need the Add button (each add = one Worker request).
+const AUTO_HII_DELAY_MS = 750;   // >= ADD_COOLDOWN_MS so keyboard browsing never hits the cooldown
+let _autoHiiTimer = null;
+function scheduleAutoHii(code) {
+  clearTimeout(_autoHiiTimer);
+  const info = presetInfo(code);
+  if (!info || info.source !== 'hii') return;
+  _autoHiiTimer = setTimeout(() => autoLoadHii(code), AUTO_HII_DELAY_MS);
+}
+async function autoLoadHii(code) {
+  if (state.stations.has(code)) { state.primaryCode = code; renderAll(); return; }
+  if (state.busy) return;
+  const prev = state.autoHii;
+  if (prev && prev !== code && state.stations.has(prev)) removeStation(prev);
+  state.lastAddTs = 0;
+  const info = presetInfo(code);
+  await addStation(code, info.lat, info.lon);
+  state.autoHii = state.stations.has(code) ? code : null;
+}
 function addCustomFromInputs() {
   if (!ALLOW_CUSTOM_POINTS) {
     toast('Custom points are disabled — please pick a preset station.', 'warn', 3000);
     return;
   }
-  const lat = parseFloat(document.getElementById('lat').value);
-  const lon = parseFloat(document.getElementById('lon').value);
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-    toast('Enter valid lat/lon or click the map.', 'warn'); return;
-  }
-  const code = `P_${lat.toFixed(3)}_${lon.toFixed(3)}`;
-  addStation(code, lat, lon, { isCustom: true });
 }
 // ============================================================
 // 15. INIT
@@ -2002,7 +2055,7 @@ function addCustomFromInputs() {
 window.addEventListener('DOMContentLoaded', () => {
   initTheme();
   initMap();
-  loadHiiStations(); // v2.5.0: async, non-blocking
+  drawHiiLayer();          // v2.5.2: local, no request
   initChart();
   bindEvents();
   CacheKV.sweep();
