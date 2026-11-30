@@ -352,7 +352,8 @@ select option, select optgroup {
 
 /* Left Inspector */
 .inspector {
-  width: 372px;
+  width: 396px;
+  max-width: 44vw;
   flex-shrink: 0;
   background: var(--bg-surface);
   border-right: 1px solid var(--border);
@@ -422,6 +423,8 @@ select option, select optgroup {
 .acc-sum { font-size: 11px; color: var(--fg-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acc-body { padding: 8px; display: flex; flex-direction: column; gap: 7px; }
 
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .grid-6 { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
 .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .span-1 { grid-column: span 1; }
@@ -446,16 +449,20 @@ select option, select optgroup {
 .cf-in-box { position: relative; display: flex; align-items: center; }
 .cf-in {
   width: 100%;
-  height: 26px;
-  padding: 2px 6px;
+  min-width: 0;
+  height: 28px;
+  padding: 2px 7px;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: 3px;
   color: var(--fg);
   font-size: 12px;
 }
-.cf-in.has-u { padding-right: 24px; }
-.cf-in.has-u2 { padding-right: 34px; }
+.cf-in[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+.cf-in[type="number"]::-webkit-outer-spin-button,
+.cf-in[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.cf-in.has-u { padding-right: 26px; }
+.cf-in.has-u2 { padding-right: 40px; }
 .cf-in.err { border-color: var(--bad); background: var(--bad-soft); }
 .cf-in.manual { border-color: var(--warn); }
 .cf-unit {
@@ -6039,7 +6046,7 @@ function bootSlackApp() {
     );
   };
 
-  const makeCf = ({ label, unit, value, type = 'number', cls = '', style, manual, onReset, error, title, step, min, placeholder, list, onInput }) =>
+  const makeCf = ({ label, unit, value, type = 'number', cls = '', style, manual, onReset, error, title, step, min, placeholder, list, onInput, onChange, onBlur }) =>
     h(
       'label',
       { className: `cf-wrap ${cls}`, style, title },
@@ -6057,19 +6064,21 @@ function bootSlackApp() {
         { className: 'cf-in-box' },
         h('input', {
           type,
-          className: `cf-in ${type === 'number' ? 'mono' : ''} ${unit ? (typeof unit === 'string' && unit.length <= 2 ? 'has-u' : 'has-u2') : ''} ${error ? 'err' : manual ? 'manual' : ''}`,
+          className: `cf-in ${type === 'number' || list ? 'mono' : ''} ${unit ? (typeof unit === 'string' && unit.length <= 2 ? 'has-u' : 'has-u2') : ''} ${error ? 'err' : manual ? 'manual' : ''}`,
           value: value ?? '',
           step,
           min,
           placeholder,
           list,
           onInput,
+          onChange,
+          onBlur,
         }),
         unit ? (typeof unit === 'string' ? h('span', { className: 'cf-unit' }, unit) : unit) : null
       )
     );
 
-  const makeDiaField = ({ label, mm, onMm, snap, list, cls = '', style, title }) => {
+  const makeDiaField = ({ label, mm, onMm, onCommit, snap, list, cls = '', style, title }) => {
     const n = parseFloat(mm);
     const shown = Number.isNaN(n) ? '' : state.diaIn ? (n / MM_PER_IN).toFixed(2) : String(n);
     const unitBtn = h(
@@ -6079,6 +6088,7 @@ function bootSlackApp() {
         tabIndex: -1,
         className: 'cf-unit-btn',
         title: 'Switch Ø unit mm / inch',
+        onMousedown: (e) => e.preventDefault(),
         onClick: (e) => {
           e.preventDefault();
           state.diaIn = !state.diaIn;
@@ -6111,6 +6121,12 @@ function bootSlackApp() {
         }
         const std = (snap || []).find((d) => Math.abs(x - d / MM_PER_IN) <= 0.02);
         onMm(String(std !== undefined ? std : +(x * MM_PER_IN).toFixed(1)));
+      },
+      onChange: () => {
+        if (onCommit) onCommit();
+      },
+      onBlur: () => {
+        if (onCommit) onCommit();
       },
     });
   };
@@ -6249,9 +6265,9 @@ function bootSlackApp() {
 
     // Site & Design Limits Accordion
     const structsParsed = parseStructSectors(c.subseaStructuresStr);
-    const structDistInput = h('input', { type: 'number', placeholder: 'Dist m', className: 'cf-in mono', style: 'width:68px;height:24px' });
-    const structBrgInput = h('input', { type: 'number', placeholder: 'Brg° (opt)', className: 'cf-in mono', style: 'width:76px;height:24px' });
-    const structHalfInput = h('input', { type: 'number', placeholder: '±45°', className: 'cf-in mono', style: 'width:52px;height:24px' });
+    const structDistInput = h('input', { type: 'number', placeholder: 'Dist m', className: 'cf-in mono', style: 'flex:1;min-width:0;height:26px' });
+    const structBrgInput = h('input', { type: 'number', placeholder: 'Brg° (opt)', className: 'cf-in mono', style: 'flex:1;min-width:0;height:26px' });
+    const structHalfInput = h('input', { type: 'number', placeholder: '±45°', className: 'cf-in mono', style: 'width:58px;flex-shrink:0;height:26px' });
 
     const siteAcc = h(
       'section',
@@ -6388,27 +6404,33 @@ function bootSlackApp() {
               const autoWet = ((parseFloat(seg.w) || 0) * factor).toFixed(2);
               const hasManualWet = seg.w_wet !== undefined && seg.w_wet !== null && seg.w_wet !== '' && Number(seg.w_wet) !== 0;
 
+              const formatSegSummary = (sObj) => {
+                const rigid = !(parseFloat(sObj.EA) > 0);
+                return `${sObj.w || '?'} kg/m · EA ${rigid ? 'rigid' : (sObj.EA / 1000).toFixed(0) + ' MN'} · MBL ${sObj.mbl || '-'} t${isChainType(sObj.type) ? ` (${sObj.chainGrade || 'R3'})` : ''}`;
+              };
+              const segSumSpan = h('span', { className: 'mono', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, formatSegSummary(seg));
+
               return h(
                 'div',
                 { className: 'item-card' },
                 h(
                   'div',
-                  { style: 'display:flex;align-items:flex-end;gap:5px' },
-                  h('span', { className: 'mono', style: 'font-size:10.5px;font-weight:700;color:var(--fg-subtle);padding-bottom:6px;width:18px' }, `#${idx + 1}`),
+                  { style: 'display:flex;align-items:flex-end;gap:6px;margin-bottom:6px' },
+                  h('span', { className: 'mono', style: 'font-size:11px;font-weight:700;color:var(--fg-subtle);padding-bottom:6px;width:20px;flex-shrink:0' }, `#${idx + 1}`),
                   h(
                     'div',
-                    { style: 'flex:1;min-width:105px' },
-                    h('div', { className: 'cf-lbl' }, 'Type'),
+                    { style: 'flex:1;min-width:0' },
+                    h('div', { className: 'cf-lbl' }, 'Material Type'),
                     h(
                       'select',
                       {
                         className: 'ctrl-select',
-                        style: 'height:26px;font-size:11.5px;padding:0 5px',
+                        style: 'height:28px;font-size:12px;padding:0 6px',
                         value: seg.type,
                         onChange: (e) => {
                           const nt = e.target.value;
-                          const d = parseFloat(seg.diameter) || DEFAULT_DIA[nt];
-                          c.segments[idx] = deriveSegment({ ...seg, type: nt, diameter: d, w_wet: '', frictionCoeff: matOf(nt).mu, isWeightManual: false, isEAManual: false, isMBLManual: false });
+                          const d = parseFloat(c.segments[idx].diameter) || DEFAULT_DIA[nt];
+                          c.segments[idx] = deriveSegment({ ...c.segments[idx], type: nt, diameter: d, w_wet: '', frictionCoeff: matOf(nt).mu, isWeightManual: false, isEAManual: false, isMBLManual: false });
                           renderInspector();
                           scheduleLiveSolve();
                         },
@@ -6416,69 +6438,76 @@ function bootSlackApp() {
                       Object.keys(MATERIAL).map((t) => h('option', { value: t }, MATERIAL[t].short))
                     )
                   ),
+                  h(
+                    'div',
+                    { style: 'display:flex;gap:3px;padding-bottom:1px;flex-shrink:0' },
+                    h('button', { className: 'btn xs icon', style: 'height:26px;width:24px', title: 'Duplicate segment', onClick: () => { c.segments.splice(idx + 1, 0, { ...c.segments[idx], id: makeClientId('seg') }); renderInspector(); scheduleLiveSolve(); } }, Icons.copy(11)),
+                    h('button', { className: 'btn xs icon', style: 'height:26px;width:24px;color:var(--bad)', disabled: c.segments.length <= 1, title: 'Remove segment', onClick: () => { c.segments.splice(idx, 1); renderInspector(); scheduleLiveSolve(); } }, Icons.x(11))
+                  )
+                ),
+                h(
+                  'div',
+                  { className: 'grid-2' },
                   makeDiaField({
-                    label: 'Ø',
-                    style: 'width:68px;flex-shrink:0',
+                    label: 'Diameter (Ø)',
                     mm: seg.diameter,
                     list: `dia-${state.diaIn ? 'in-' : ''}${seg.type}`,
                     snap: (SIZE_STANDARDS[seg.type] || []).map((r) => r[0]),
                     onMm: (v) => {
-                      c.segments[idx] = deriveSegment({ ...seg, diameter: v });
-                      renderInspector();
-                      scheduleLiveSolve();
-                    },
-                  }),
-                  makeCf({
-                    label: 'Length (m)',
-                    style: 'width:68px;flex-shrink:0',
-                    value: seg.length,
-                    onInput: (e) => {
-                      seg.length = e.target.value;
+                      c.segments[idx] = deriveSegment({ ...c.segments[idx], diameter: v });
+                      segSumSpan.textContent = formatSegSummary(c.segments[idx]);
                       updateInspectorLiveBits();
                       scheduleLiveSolve();
                     },
+                    onCommit: () => {
+                      renderInspector();
+                    },
                   }),
-                  h(
-                    'div',
-                    { style: 'display:flex;flex-direction:column;gap:2px' },
-                    h('button', { className: 'btn xs icon', style: 'height:13px;width:18px', title: 'Duplicate segment', onClick: () => { c.segments.splice(idx + 1, 0, { ...seg, id: makeClientId('seg') }); renderInspector(); scheduleLiveSolve(); } }, Icons.copy(10)),
-                    h('button', { className: 'btn xs icon', style: 'height:13px;width:18px;color:var(--bad)', disabled: c.segments.length <= 1, title: 'Remove segment', onClick: () => { c.segments.splice(idx, 1); renderInspector(); scheduleLiveSolve(); } }, Icons.x(10))
-                  )
+                  makeCf({
+                    label: 'Length',
+                    unit: 'm',
+                    value: seg.length,
+                    onInput: (e) => {
+                      c.segments[idx].length = e.target.value;
+                      updateInspectorLiveBits();
+                      scheduleLiveSolve();
+                    },
+                  })
                 ),
                 h(
                   'button',
                   {
-                    style: 'margin-top:5px;width:100%;display:flex;align-items:center;gap:5px;background:none;border:none;padding:0;color:var(--fg-muted);font-size:11px;cursor:pointer;text-align:left',
+                    style: 'margin-top:6px;width:100%;display:flex;align-items:center;gap:5px;background:none;border:none;padding:0;color:var(--fg-muted);font-size:11px;cursor:pointer;text-align:left',
                     onClick: () => {
                       state.propOpen[seg.id] = !state.propOpen[seg.id];
                       renderInspector();
                     },
                   },
                   Icons.chevDown(11, !pOpen),
-                  h('span', { className: 'mono', style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, `${seg.w || '?'} kg/m · EA ${eaRigid ? 'rigid' : (seg.EA / 1000).toFixed(0) + ' MN'} · MBL ${seg.mbl || '-'} t${isChainType(seg.type) ? ` (${seg.chainGrade || 'R3'})` : ''}`)
+                  segSumSpan
                 ),
                 pOpen
                   ? h(
                       'div',
                       { className: 'grid-6', style: 'margin-top:6px;padding-top:6px;border-top:1px solid var(--border-sub)' },
-                      makeCf({ label: 'Dry wt', unit: 'kg/m', cls: 'span-2', value: seg.w, manual: seg.isWeightManual, onReset: () => { c.segments[idx] = deriveSegment({ ...seg, w: '', isWeightManual: false }); renderInspector(); scheduleLiveSolve(); }, onInput: (e) => { const v = e.target.value; seg.w = v; seg.isWeightManual = v !== '' && parseFloat(v) > 0; updateInspectorLiveBits(); scheduleLiveSolve(); } }),
-                      makeCf({ label: 'Wet wt', unit: 'kg/m', cls: 'span-2', value: seg.w_wet || '', placeholder: autoWet, manual: hasManualWet, onReset: () => { seg.w_wet = ''; renderInspector(); scheduleLiveSolve(); }, onInput: (e) => { seg.w_wet = e.target.value; updateInspectorLiveBits(); scheduleLiveSolve(); } }),
-                      makeCf({ label: 'Friction µ', cls: 'span-2', value: seg.frictionCoeff, step: '0.05', onInput: (e) => { seg.frictionCoeff = e.target.value; updateInspectorLiveBits(); scheduleLiveSolve(); } }),
-                      makeCf({ label: 'EA', unit: 'kN', cls: 'span-3', value: seg.EA, manual: seg.isEAManual, onReset: () => { c.segments[idx] = deriveSegment({ ...seg, EA: '', isEAManual: false }); renderInspector(); scheduleLiveSolve(); }, onInput: (e) => { const v = e.target.value; seg.EA = v; seg.isEAManual = v !== '' && parseFloat(v) >= 0; updateInspectorLiveBits(); scheduleLiveSolve(); } }),
-                      makeCf({ label: seg.isMBLManual ? 'MBL' : 'MBL (est)', unit: 't', cls: isChainType(seg.type) ? 'span-2' : 'span-3', value: seg.mbl || '', manual: seg.isMBLManual, onReset: () => { c.segments[idx] = deriveSegment({ ...seg, mbl: '', isMBLManual: false }); renderInspector(); renderResultsTable(); }, onInput: (e) => { const v = e.target.value; seg.mbl = v; seg.isMBLManual = v !== '' && parseFloat(v) > 0; updateInspectorLiveBits(); renderResultsTable(); } }),
+                      makeCf({ label: 'Dry wt', unit: 'kg/m', cls: 'span-3', value: seg.w, manual: seg.isWeightManual, onReset: () => { c.segments[idx] = deriveSegment({ ...c.segments[idx], w: '', isWeightManual: false }); renderInspector(); scheduleLiveSolve(); }, onInput: (e) => { const v = e.target.value; c.segments[idx].w = v; c.segments[idx].isWeightManual = v !== '' && parseFloat(v) > 0; segSumSpan.textContent = formatSegSummary(c.segments[idx]); updateInspectorLiveBits(); scheduleLiveSolve(); } }),
+                      makeCf({ label: 'Wet wt', unit: 'kg/m', cls: 'span-3', value: seg.w_wet || '', placeholder: autoWet, manual: hasManualWet, onReset: () => { c.segments[idx].w_wet = ''; renderInspector(); scheduleLiveSolve(); }, onInput: (e) => { c.segments[idx].w_wet = e.target.value; updateInspectorLiveBits(); scheduleLiveSolve(); } }),
+                      makeCf({ label: 'Friction µ', cls: 'span-2', value: seg.frictionCoeff, step: '0.05', onInput: (e) => { c.segments[idx].frictionCoeff = e.target.value; updateInspectorLiveBits(); scheduleLiveSolve(); } }),
+                      makeCf({ label: 'EA', unit: 'kN', cls: 'span-2', value: seg.EA, manual: seg.isEAManual, onReset: () => { c.segments[idx] = deriveSegment({ ...c.segments[idx], EA: '', isEAManual: false }); renderInspector(); scheduleLiveSolve(); }, onInput: (e) => { const v = e.target.value; c.segments[idx].EA = v; c.segments[idx].isEAManual = v !== '' && parseFloat(v) >= 0; segSumSpan.textContent = formatSegSummary(c.segments[idx]); updateInspectorLiveBits(); scheduleLiveSolve(); } }),
+                      makeCf({ label: seg.isMBLManual ? 'MBL' : 'MBL (est)', unit: 't', cls: 'span-2', value: seg.mbl || '', manual: seg.isMBLManual, onReset: () => { c.segments[idx] = deriveSegment({ ...c.segments[idx], mbl: '', isMBLManual: false }); renderInspector(); renderResultsTable(); }, onInput: (e) => { const v = e.target.value; c.segments[idx].mbl = v; c.segments[idx].isMBLManual = v !== '' && parseFloat(v) > 0; segSumSpan.textContent = formatSegSummary(c.segments[idx]); updateInspectorLiveBits(); renderResultsTable(); } }),
                       isChainType(seg.type)
                         ? h(
                             'label',
-                            { className: 'cf-wrap span-1' },
-                            h('span', { className: 'cf-lbl' }, 'Grade'),
+                            { className: 'cf-wrap span-2' },
+                            h('span', { className: 'cf-lbl' }, 'Chain Grade'),
                             h(
                               'select',
                               {
                                 className: 'ctrl-select',
-                                style: 'height:26px;padding:0 3px;font-size:11px',
+                                style: 'height:28px;padding:0 5px;font-size:11.5px',
                                 value: seg.chainGrade || 'R3',
                                 onChange: (e) => {
-                                  c.segments[idx] = deriveSegment({ ...seg, chainGrade: e.target.value, isMBLManual: false });
+                                  c.segments[idx] = deriveSegment({ ...c.segments[idx], chainGrade: e.target.value, isMBLManual: false });
                                   renderInspector();
                                   renderResultsTable();
                                 },
@@ -6585,14 +6614,27 @@ function bootSlackApp() {
                     bOpen
                       ? h(
                           'div',
-                          { className: 'grid-4', style: 'margin-top:6px' },
+                          { className: 'grid-2', style: 'margin-top:6px' },
                           makeCf({ label: 'From anchor', unit: 'm', value: b.distanceFromAnchor, onInput: (e) => updB('distanceFromAnchor', e.target.value) }),
                           makeCf({ label: 'Buoyancy', unit: 't', value: b.netBuoyancy, step: '0.5', onInput: (e) => updB('netBuoyancy', e.target.value) }),
                           makeCf({ label: 'Height', unit: 'm', value: b.height, step: '0.1', onInput: (e) => updB('height', e.target.value) }),
                           makeCf({ label: 'Misc load', unit: 't', value: b.pennantLoad ?? 0, step: '0.01', onInput: (e) => updB('pennantLoad', e.target.value) }),
                           makeCf({ label: 'Pennant L', unit: 'm', value: b.pennantLength, onInput: (e) => updB('pennantLength', e.target.value) }),
-                          makeDiaField({ label: 'Pennant Ø', mm: b.pennantDiameter ?? DEFAULT_PENNANT_DIA, snap: SIZE_STANDARDS[SegmentType.WIRE].map((r) => r[0]), onMm: (v) => { b.pennantDiameter = v; if (!b.isPennantWeightManual) b.pennantWeight = pennantWeightT(b.pennantLength, v); renderInspector(); scheduleLiveSolve(); } }),
-                          makeCf({ label: 'Pennant wt', unit: 't', value: b.pennantWeight, manual: b.isPennantWeightManual, onReset: () => updB('pennantWeight', ''), onInput: (e) => updB('pennantWeight', e.target.value) })
+                          makeDiaField({
+                            label: 'Pennant Ø',
+                            mm: b.pennantDiameter ?? DEFAULT_PENNANT_DIA,
+                            snap: SIZE_STANDARDS[SegmentType.WIRE].map((r) => r[0]),
+                            onMm: (v) => {
+                              b.pennantDiameter = v;
+                              if (!b.isPennantWeightManual) b.pennantWeight = pennantWeightT(b.pennantLength, v);
+                              updateInspectorLiveBits();
+                              scheduleLiveSolve();
+                            },
+                            onCommit: () => {
+                              renderInspector();
+                            },
+                          }),
+                          makeCf({ label: 'Pennant wt', unit: 't', value: b.pennantWeight, manual: b.isPennantWeightManual, onReset: () => { updB('pennantWeight', ''); renderInspector(); }, onInput: (e) => updB('pennantWeight', e.target.value) })
                         )
                       : null
                   );
