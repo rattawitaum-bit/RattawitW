@@ -976,6 +976,11 @@ const MODE_CONFIG = {
     offsetLbl: 'Offset (FL → Anchor)',
     groundedLbl: 'Grounded / Touchdown',
     end2LoadLbl: 'Anchor Load (H / V)',
+    lineAccTitle: 'Line · FL → Anchor',
+    stripLeft: 'FL (0 m)',
+    stripRight: 'Anchor',
+    gmiLabel: 'Anchor ↔ Struct',
+    buoyDistLabel: 'From anchor',
     colOffset: 'Offset',
     colGrounded: 'Grounded',
     colAnchH: 'Anch H',
@@ -987,6 +992,11 @@ const MODE_CONFIG = {
     offsetLbl: 'Span (Rig ↔ AHT)',
     groundedLbl: 'Belly Clearance',
     end2LoadLbl: 'AHT End-2 Load (H / V)',
+    lineAccTitle: 'Line · Rig → AHT',
+    stripLeft: 'Rig FL (0 m)',
+    stripRight: 'AHT',
+    gmiLabel: 'End-2 ↔ Struct',
+    buoyDistLabel: 'From AHT',
     colOffset: 'Span',
     colGrounded: 'Belly Contact',
     colAnchH: 'End-2 H',
@@ -3636,8 +3646,21 @@ function buildProfileSvgElement({
   // Sea surface & Seabed datums
   if (zSurf >= Tm && zSurf <= Tm + PH) {
     gPlot.appendChild(s('line', { x1: Lm, y1: zSurf, x2: Lm + PW, y2: zSurf, stroke: pal.seaSurf, 'stroke-width': 1.3, 'stroke-dasharray': '5 3' }));
+    const mslLeft = isWorkboat(activeCfg) && Math.abs(calcEnd2Z(activeCfg)) < 6;
     gPlot.appendChild(
-      s('text', { x: Lm + PW - 6, y: zSurf - 4, 'text-anchor': 'end', 'font-size': 10, 'font-weight': 700, fill: pal.seaSurf }, 'MSL 0')
+      s(
+        'text',
+        {
+          x: mslLeft ? Lm + 8 : Lm + PW - 6,
+          y: zSurf - 4,
+          'text-anchor': mslLeft ? 'start' : 'end',
+          'font-size': 10,
+          'font-weight': 700,
+          fill: pal.seaSurf,
+          style: `paint-order:stroke;stroke:${pal.halo};stroke-width:3`,
+        },
+        'MSL 0'
+      )
     );
   }
   if (zBed >= Tm && zBed <= Tm + PH) {
@@ -3857,7 +3880,7 @@ function buildProfileSvgElement({
             gPlot.appendChild(
               s(
                 'text',
-                { x: ax, y: boatY - 13, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: c.color, style: `paint-order:stroke;stroke:${pal.halo};stroke-width:3` },
+                { x: ax, y: boatY - 17, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: c.color, style: `paint-order:stroke;stroke:${pal.halo};stroke-width:3` },
                 'AHT'
               )
             );
@@ -5734,7 +5757,7 @@ async function exportPdfReport({ configs, activeConfig, statusCtx, selIdx, struc
     <div class="pg"><h2>Calculation Results</h2>
     <table><thead><tr><th>Case (${uF()})</th><th>Offset (${uL()})</th><th>Grounded (${uL()})</th><th>Touchdown (${uL()})</th><th>Anch H (${uF()})</th><th>Anch V (${uF()})</th><th>FL Ten (${uF()})</th><th>SWL %</th><th>Buoys</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table>
     <div class="small"><b>Line (fairlead → anchor, inputs in m & t):</b><br>${segTxt}<br><b>Buoys:</b><br>${buoyTxt}<br>
-    Static catenary, flat seabed, generic material properties unless entered manually. Accuracy basis ±0.5 m vertical / ±1 m horizontal.<br>
+    Static 2D elastic catenary, flat seabed. Typical accuracy basis: ±0.5 m vertical / ±1.5 m horizontal / ±3–8 m grounded length / ±0.4 t uplift (input-dependent; screening & QA/QC basis).<br>
     SLACK ${APP_VERSION} · Dev by Rattawit W. · engine ${esc(activeConfig.engineVersion || '-')}</div></div>
     <div class="pg"><h2>Top View (Plan) & Structure Check</h2>${img('topview')}${scHtml}</div>
     <div class="pg"><h2>Along the Line — Selected Case</h2>${img('along')}</div>
@@ -5968,21 +5991,60 @@ function bootSlackApp() {
           h(
             'div',
             { className: 'modal-body', style: 'font-size:12.5px;line-height:1.55' },
-            sec('1. Cloud Worker IP-Protected Architecture', h('p', { style: 'margin:0' }, '100% of proprietary catenary physics and solving runs exclusively on the Cloudflare Worker (v5.0 / v4.15). This HTML page contains zero solver math — it prepares inputs, caches per-case results in memory, and renders interactive engineering charts and reports.')),
-            sec('2. Quick Workflow', h('ol', { style: 'margin:0;padding-left:18px' },
-              h('li', null, 'Select a Fleet Preset (ED Tender, NVT, KMT, EWB400, Jackup) or configure Water Depth, Fairlead, Segments (Fairlead → Anchor), and Buoys (distance from Anchor).'),
-              h('li', null, 'Choose solve mode: Tension H (horizontal), Offset X, or Fairlead T (direct resultant fairlead tension).'),
-              h('li', null, 'Tick Find Max (0 m grounded) to bracket lift-off, then press Calculate (Ctrl+Enter). Unchanged cases reuse memory cache (Shift+Click to force).'),
-              h('li', null, 'Use Wheel-Zoom & Drag-Pan on the Profile, or open What-If Sandbox for a 1-call tide/tension preview.')
-            )),
-            sec('3. Engineering Views', h('ul', { style: 'margin:0;padding-left:18px' },
-              h('li', null, h('b', null, 'Profile: '), 'Side elevation, buoy submergence cylinders, touchdown triangle, structure clearance gates, and 60fps crosshair.'),
-              h('li', null, h('b', null, 'Plan View: '), 'Rig Heading (HDG°) rotation against True-North subsea pipelines + worst-case Structure Check Matrix + GMI anchor proximity.'),
-              h('li', null, h('b', null, 'Tension–Offset: '), 'On-demand 16-point catenary stiffness envelope (Worker v5) + ΔX/ΔH sensitivity table.'),
-              h('li', null, h('b', null, 'Along Line & Nodes: '), 'Force-closure verified tension, angle, seabed height, SF, and segment elastic elongation.'),
-              h('li', null, h('b', null, 'Compare: '), 'Overlay two project tabs and inspect ΔOffset, ΔFL Tension, ΔGrounded, and ΔLift-Off.')
-            )),
-            sec('4. Model Basis & Units', h('p', { style: 'margin:0;color:var(--fg-muted)' }, 'Static catenary, flat horizontal seabed, vertical pennants, generic OrcaFlex wizard material fits (R3–R5 chain grades) unless overridden manually. Inputs stay in metres and tonnes; display units (m/ft, t/kN/kip, mm/in) convert cleanly in the UI and exports.'))
+            sec(
+              '1. Dual Cloud Worker Architecture (IP-Protected)',
+              h(
+                'p',
+                { style: 'margin:0' },
+                '100% of catenary physics runs on two dedicated Cloudflare Workers: v5.0 for Moored Anchor and wb-v1.0 for Workboat / AHT (with lazy GET 204 warm-up on mode switch). Zero solver math is shipped in this HTML; requests use zero-preflight text/plain with per-case client caching.'
+              )
+            ),
+            sec(
+              '2. Operating Modes & Quick Workflow',
+              h(
+                'ul',
+                { style: 'margin:0;padding-left:18px' },
+                h('li', null, h('b', null, 'Moored Anchor: '), 'Select a fleet preset or configure segments (Fairlead → Anchor) + MLB buoys (from anchor), choose Tension H / Offset X / Fairlead T, tick Find Max (0 m grounded), Auto-SWL, and Find Min Clr (conservative client-side tension solver over subsea structures dist@brg:half#height with Top-of-Pipe height & 2D Closest Approach).'),
+                h('li', null, h('b', null, 'Workboat · Towing: '), 'Choose Above SWL (towing / stern roller) or Above Seabed (AHT suspended anchor running + wet anchor weight). Evaluates belly sag/touchdown, signed End-2 vertical load, Bollard Pull limits, Find Min H (clear seabed), and Find Min Clr.'),
+                h('li', null, h('b', null, 'Shortcuts: '), 'Ctrl+Enter to calculate (Shift+Click to bypass cache); Wheel-Zoom / Drag-Pan on Profile; What-If Sandbox for 1-call tide/tension sensitivity.')
+              )
+            ),
+            sec(
+              '3. Engineering Views & Exports',
+              h(
+                'ul',
+                { style: 'margin:0;padding-left:18px' },
+                h('li', null, h('b', null, 'Profile: '), 'Elevation, buoy submergence cylinders, touchdown / belly clearance markers, Top-of-Pipe gates + 2D closest-approach connector, and 60fps crosshair.'),
+                h('li', null, h('b', null, 'Plan View: '), 'Radial mooring spread with Rig HDG° rotation + worst-case Structure Check Matrix (Moored), or Single-Line Rig ↔ AHT Corridor (Workboat).'),
+                h('li', null, h('b', null, 'Tension – Offset: '), 'On-demand 16-pt stiffness envelope (Worker v5.0) + ΔX / ΔH sensitivity table.'),
+                h('li', null, h('b', null, 'Along Line & Nodes: '), 'Force-closure verified tension, angle (signed end2V), height above seabed, SF, and segment elastic elongation.'),
+                h('li', null, h('b', null, 'Compare & Exports: '), 'Multi-tab diff overlay + .json setup persistence, .csv, .png, and A4 Landscape .pdf report.')
+              )
+            ),
+            sec(
+              '4. Model Accuracy & Verification Envelope',
+              h(
+                'div',
+                null,
+                h(
+                  'ul',
+                  { style: 'margin:0 0 4px;padding-left:18px' },
+                  h('li', null, h('b', null, 'Horizontal Offset / Span: '), 'typically within ±0.5–1.5 m (analytical closed-form exact to < 0.01 m for suspended dual-elevation catenary).'),
+                  h('li', null, h('b', null, 'Grounded Length: '), 'typically within ±3–8 m under static tension (sensitive to exact submerged unit weight w_wet and fairlead elevation targetZ).'),
+                  h('li', null, h('b', null, 'Anchor / End-2 Loads & Uplift: '), 'resultant tension ±0.5 t, vertical uplift force ±0.1–0.4 t, uplift angle ±0.05°–0.35° (consistent lift-off threshold detection).'),
+                  h('li', null, h('b', null, 'Pipeline Crossing Clearance: '), 'vertical & 2D closest-approach accuracy ±0.5 m; Find Min Clr converges conservatively on the passing side within max(0.1 t, 0.5% H).')
+                ),
+                h('p', { style: 'margin:0;font-size:11.5px;color:var(--fg-muted);font-style:italic' }, 'Accuracy depends primarily on input fidelity (targetZ, w_wet, EA, buoy distanceFromAnchor).')
+              )
+            ),
+            sec(
+              '5. Model Basis, Limitations & Units',
+              h(
+                'p',
+                { style: 'margin:0;color:var(--fg-muted)' },
+                'Static/quasi-static 2D elastic catenary, flat horizontal seabed, vertical pennants, standard generic material properties (R3–R5 chain grades) unless overridden manually. Does not model 3D current drag, seabed slope, or coupled vessel wave dynamics/RAOs — intended for engineering screening, QA/QC sanity checks, and operational planning, not as a substitute for certified 3D dynamic mooring analysis. Inputs stay in m and t; UI/exports convert cleanly across m/ft, t/kN/kip, mm/in.'
+              )
+            )
           ),
           h('div', { className: 'modal-foot' }, h('button', { className: 'btn primary', onClick: close }, 'Close'))
         )
@@ -6634,9 +6696,10 @@ function bootSlackApp() {
         return h('div', { className: 'strip-buoy-tick', style: `left:${pct.toFixed(2)}%`, title: `B${i + 1}: ${b.distanceFromAnchor}m from anchor (${b.netBuoyancy}t)` });
       })
     );
+    const mCfg = MODE_CONFIG[c.opMode || 'moored'];
     clearAndMount(
       container,
-      h('div', { style: 'display:flex;justify-content:space-between;font-size:10px;color:var(--fg-subtle);margin-bottom:3px' }, h('span', null, 'FL (0 m)'), h('span', { className: 'mono' }, `${total.toFixed(0)} m`), h('span', null, 'Anchor')),
+      h('div', { style: 'display:flex;justify-content:space-between;font-size:10px;color:var(--fg-subtle);margin-bottom:3px' }, h('span', null, mCfg.stripLeft), h('span', { className: 'mono' }, `${total.toFixed(0)} m`), h('span', null, mCfg.stripRight)),
       bar,
       (c.buoys || []).length ? buoyTicks : null
     );
@@ -6949,7 +7012,7 @@ function bootSlackApp() {
               makeCf({ label: 'Water Depth', unit: 'm', cls: 'span-2', value: c.waterDepth, step: '0.1', onInput: (e) => { c.waterDepth = e.target.value; updateInspectorLiveBits(); scheduleLiveSolve(); } }),
               makeCf({ label: 'Fairlead Elev.', unit: 'm', cls: 'span-2', value: c.fairleadElev, step: '0.5', onInput: (e) => { c.fairleadElev = e.target.value; updateInspectorLiveBits(); scheduleLiveSolve(); } }),
               makeCf({ label: 'Min Clr', unit: 'm', cls: 'span-2', value: c.minClearance, step: '1', onInput: (e) => { c.minClearance = e.target.value; updateInspectorLiveBits(); renderStage(); renderResultsTable(); } }),
-              makeCf({ label: 'Anchor ↔ Struct', unit: 'm', cls: 'span-3', value: c.gmiMin, step: '10', title: 'GMI minimum anchor-to-structure distance', onInput: (e) => { c.gmiMin = e.target.value; updateInspectorLiveBits(); renderStage(); } }),
+              makeCf({ label: MODE_CONFIG[c.opMode || 'moored'].gmiLabel, unit: 'm', cls: 'span-3', value: c.gmiMin, step: '10', title: 'GMI minimum end-to-structure distance', onInput: (e) => { c.gmiMin = e.target.value; updateInspectorLiveBits(); renderStage(); } }),
               h(
                 'div',
                 { className: 'span-3 flex items-end', style: 'display:flex;align-items:flex-end;justify-content:flex-end' },
@@ -7031,7 +7094,7 @@ function bootSlackApp() {
           'button',
           { className: 'acc-btn', onClick: () => toggleSec('line') },
           Icons.chevDown(12, !state.secOpen.line),
-          h('span', { className: 'acc-title' }, 'Line · FL → Anchor'),
+          h('span', { className: 'acc-title' }, MODE_CONFIG[c.opMode || 'moored'].lineAccTitle),
           (lineSumEl = h('span', { className: 'acc-sum mono' }))
         ),
         h(
@@ -7272,7 +7335,7 @@ function bootSlackApp() {
                       ? h(
                           'div',
                           { className: 'grid-2', style: 'margin-top:6px' },
-                          makeCf({ label: 'From anchor', unit: 'm', value: b.distanceFromAnchor, onInput: (e) => updB('distanceFromAnchor', e.target.value) }),
+                          makeCf({ label: MODE_CONFIG[c.opMode || 'moored'].buoyDistLabel, unit: 'm', value: b.distanceFromAnchor, onInput: (e) => updB('distanceFromAnchor', e.target.value) }),
                           makeCf({ label: 'Buoyancy', unit: 't', value: b.netBuoyancy, step: '0.5', onInput: (e) => updB('netBuoyancy', e.target.value) }),
                           makeCf({ label: 'Height', unit: 'm', value: b.height, step: '0.1', onInput: (e) => updB('height', e.target.value) }),
                           makeCf({ label: 'Misc load', unit: 't', value: b.pennantLoad ?? 0, step: '0.01', onInput: (e) => updB('pennantLoad', e.target.value) }),
