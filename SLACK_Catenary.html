@@ -33,6 +33,8 @@
   --bad-soft: rgba(196, 30, 34, 0.10);
   --maxc: #0F766E;
   --maxc-soft: rgba(15, 118, 110, 0.10);
+  --minc: #6D28D9;
+  --minc-soft: rgba(109, 40, 217, 0.10);
   --grid: #E4E1D8;
   --water-tint: rgba(14, 83, 140, 0.03);
   --seabed-hatch: rgba(91, 97, 109, 0.16);
@@ -64,6 +66,8 @@
   --bad-soft: rgba(240, 82, 82, 0.15);
   --maxc: #2DD4BF;
   --maxc-soft: rgba(45, 212, 191, 0.14);
+  --minc: #A78BFA;
+  --minc-soft: rgba(167, 139, 250, 0.15);
   --grid: #222833;
   --water-tint: rgba(60, 160, 235, 0.03);
   --seabed-hatch: rgba(167, 176, 190, 0.16);
@@ -796,6 +800,7 @@ table.eng tbody tr.row-inv { opacity: 0.55; }
 .pill.bad { background: var(--bad-soft); color: var(--bad); }
 .pill.info { background: var(--accent-soft); color: var(--accent); }
 .pill.maxc { background: var(--maxc-soft); color: var(--maxc); }
+.pill.minc { background: var(--minc-soft); color: var(--minc); }
 .pill.neutral { background: var(--bg-inset); color: var(--fg-muted); }
 
 /* Banners */
@@ -958,6 +963,37 @@ table.eng tbody tr.row-inv { opacity: 0.55; }
 // Pure JS (no DOM/React dependency) so Node QA/QC and the browser bundle share identical math.
 const APP_VERSION = 'v14.0';
 const DEFAULT_WORKER_URL = 'https://catcal-engine.rattawit-aum.workers.dev/';
+const DEFAULT_WORKBOAT_URL = 'https://workboat.rattawit-aum.workers.dev/';
+const isWorkboat = (cfg) => cfg?.opMode === 'workboat';
+const calcEnd2Z = (cfg) => {
+  const elev = parseFloat(cfg?.end2Elev);
+  const e = Number.isNaN(elev) ? 0 : elev;
+  return cfg?.end2Ref === 'seabed' ? (parseFloat(cfg?.waterDepth) || 0) - e : -e;
+};
+const MODE_CONFIG = {
+  moored: {
+    findMaxLabel: 'Find Max (0 m grounded)',
+    offsetLbl: 'Offset (FL → Anchor)',
+    groundedLbl: 'Grounded / Touchdown',
+    end2LoadLbl: 'Anchor Load (H / V)',
+    colOffset: 'Offset',
+    colGrounded: 'Grounded',
+    colAnchH: 'Anch H',
+    colAnchV: 'Anch V',
+    colAnchRes: 'Anch Res',
+  },
+  workboat: {
+    findMaxLabel: 'Find Min H (clear seabed)',
+    offsetLbl: 'Span (Rig ↔ AHT)',
+    groundedLbl: 'Belly Clearance',
+    end2LoadLbl: 'AHT End-2 Load (H / V)',
+    colOffset: 'Span',
+    colGrounded: 'Belly Contact',
+    colAnchH: 'End-2 H',
+    colAnchV: 'End-2 V',
+    colAnchRes: 'End-2 Res',
+  },
+};
 const SegmentType = {
   WIRE: 'WIRE',
   CHAIN: 'CHAIN',
@@ -1257,6 +1293,48 @@ const FLEET_PRESETS = {
     buoys: [],
   },
 };
+const WORKBOAT_PRESETS = {
+  AHT_TOWING: {
+    short: 'AHT Towing — 64mm (500m, WD 75m)',
+    label: 'AHT Towing — 64mm Tow Wire (500m, WD 75m)',
+    category: 'WORKBOAT',
+    opMode: 'workboat',
+    end2Ref: 'swl',
+    end2Elev: 1.5,
+    bollardPull: 80,
+    suspendedAnchorWt: 0,
+    projectName: 'AHT_Towing',
+    waterDepth: 75.0,
+    fairleadElev: '3',
+    subseaStructuresStr: '200#1.5',
+    tensionsStr: '10, 25, 45',
+    calcMode: 'tension',
+    showMaxTension: true,
+    patternType: 'tender_8pt',
+    segments: [{ type: SegmentType.WIRE, length: 500, diameter: 64 }],
+    buoys: [],
+  },
+  AHT_RUNNING: {
+    short: 'AHT Anchor Running — 64mm + 10t @15m',
+    label: 'AHT Anchor Running — 64mm + 10t Anchor @15m off seabed',
+    category: 'WORKBOAT',
+    opMode: 'workboat',
+    end2Ref: 'seabed',
+    end2Elev: 15,
+    bollardPull: 100,
+    suspendedAnchorWt: 10,
+    projectName: 'AHT_Running',
+    waterDepth: 77.8,
+    fairleadElev: '7.8',
+    subseaStructuresStr: '350#1.5',
+    tensionsStr: '15, 30, 50',
+    calcMode: 'tension',
+    showMaxTension: true,
+    patternType: 'tender_8pt',
+    segments: [{ type: SegmentType.WIRE, length: 1000, diameter: 64 }],
+    buoys: [],
+  },
+};
 
 // Palette: Case curves NEVER use red/green/amber (reserved for status).
 // Max lift-off uses Teal (#0F766E light / #2DD4BF dark) instead of neon purple.
@@ -1265,23 +1343,38 @@ const SERIES = {
   light: ['#0E538C', '#1D4ED8', '#A21CAF', '#475569', '#4338CA', '#0369A1'],
 };
 const MAX_CASE_COLOR = { dark: '#2DD4BF', light: '#0F766E' };
+const MIN_CLR_CASE_COLOR = { dark: '#A78BFA', light: '#6D28D9' };
 const SWL_CASE_COLOR = { dark: '#F1F5F9', light: '#0F172A' };
 const seriesColor = (i, isDark) => {
   const p = isDark ? SERIES.dark : SERIES.light;
   return p[i % p.length];
 };
 const maxCaseColor = (isDark) => (isDark ? MAX_CASE_COLOR.dark : MAX_CASE_COLOR.light);
+const minClrCaseColor = (isDark) => (isDark ? MIN_CLR_CASE_COLOR.dark : MIN_CLR_CASE_COLOR.light);
 const caseColorOf = (r, i, isDark) =>
-  r?.isMaxTensionCase
+  r?.isMaxTensionCase || r?.isMinClearCase
     ? maxCaseColor(isDark)
+    : r?.isMinClrCase
+    ? minClrCaseColor(isDark)
     : r?.isSwlCase
     ? isDark
       ? SWL_CASE_COLOR.dark
       : SWL_CASE_COLOR.light
     : seriesColor(i, isDark);
-const caseTag = (r) => (r?.isMaxTensionCase ? ' (Max)' : r?.isSwlCase ? ' (SWL)' : '');
+const caseTag = (r) =>
+  r?.isMaxTensionCase
+    ? ' (Max)'
+    : r?.isMinClearCase
+    ? ' (Min H)'
+    : r?.isMinClrCase
+    ? ' (Min Clr)'
+    : r?.isSwlCase
+    ? ' (SWL)'
+    : '';
 const inputSig = (c) =>
   JSON.stringify([
+    c.opMode || 'moored',
+    isWorkboat(c) ? calcEnd2Z(c) : null,
     parseFloat(c.waterDepth),
     parseFloat(c.fairleadElev),
     (c.segments || []).map((s) => [s.type, +s.diameter, +s.length, +s.w, s.w_wet || '', +s.EA, +s.frictionCoeff]),
@@ -1296,6 +1389,8 @@ const inputSig = (c) =>
   ]);
 const solverSig = (c) =>
   JSON.stringify([
+    c.opMode || 'moored',
+    isWorkboat(c) ? calcEnd2Z(c) : null,
     parseFloat(c.waterDepth),
     parseFloat(c.fairleadElev),
     c.tensionsStr,
@@ -1311,6 +1406,9 @@ const solverSig = (c) =>
       +b.pennantLoad,
       +b.height,
     ]),
+    !!c.showMinClearance,
+    c.showMinClearance ? c.subseaStructuresStr || '' : '',
+    c.showMinClearance ? parseFloat(c.minClearance) : '',
   ]);
 
 // Units (display-layer only)
@@ -1405,7 +1503,7 @@ const mblSummary = (segments) => {
   });
   return { minMBL: min, minIdx, hasMBL: Number.isFinite(min), missing };
 };
-const clearanceAt = (res, distFromFL, wd) => {
+const clearanceAt = (res, distFromFL, wd, pipeHeight = 0) => {
   const pts = res?.points || [];
   if (!pts.length || !(res.fairleadX > 0)) return null;
   const xa = res.fairleadX - distFromFL;
@@ -1420,7 +1518,44 @@ const clearanceAt = (res, distFromFL, wd) => {
   const a = pts[lo];
   const b = pts[hi];
   const t = b.x - a.x ? (xa - a.x) / (b.x - a.x) : 0;
-  return wd - (a.z + (b.z - a.z) * t);
+  const zLine = a.z + (b.z - a.z) * t;
+  const hPipe = safeFloat(pipeHeight, 0) > 0 ? safeFloat(pipeHeight, 0) : 0;
+  return (wd - hPipe) - zLine;
+};
+const closestApproach2D = (res, distFromFL, wd, pipeHeight = 0) => {
+  const pts = res?.points || [];
+  if (pts.length < 2 || !(res.fairleadX > 0)) return null;
+  const xa = res.fairleadX - distFromFL;
+  if (xa < 0 || xa > res.fairleadX) return null;
+  const hPipe = safeFloat(pipeHeight, 0) > 0 ? safeFloat(pipeHeight, 0) : 0;
+  const zTop = wd - hPipe;
+  const vClr = clearanceAt(res, distFromFL, wd, hPipe);
+
+  let bestD2 = Infinity;
+  let bestQx = xa;
+  let bestQz = zTop;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const x1 = pts[i].x, z1 = pts[i].z;
+    const x2 = pts[i + 1].x, z2 = pts[i + 1].z;
+    const dx = x2 - x1, dz = z2 - z1;
+    const len2 = dx * dx + dz * dz;
+    const t = len2 > 1e-12 ? Math.max(0, Math.min(1, ((xa - x1) * dx + (zTop - z1) * dz) / len2)) : 0;
+    const qx = x1 + t * dx;
+    const qz = z1 + t * dz;
+    const d2 = (xa - qx) ** 2 + (zTop - qz) ** 2;
+    if (d2 < bestD2) {
+      bestD2 = d2;
+      bestQx = qx;
+      bestQz = qz;
+    }
+  }
+  return {
+    dist2D: Math.sqrt(bestD2),
+    vClr,
+    nearXFromFL: res.fairleadX - bestQx,
+    nearZ: bestQz,
+    zTop,
+  };
 };
 const contactsOf = (res) => {
   if (!res || !res.multiTouchdown) return [];
@@ -1506,7 +1641,7 @@ const getStatusFlags = (res, ctx) => {
       text: res.solver === 'collocation-retry' ? 'Multi-buoy solver (retry)' : 'Multi-buoy solver',
       tip: 'Solved by the span-decoupled nodal collocation solver for multi-buoy partial submergence. Result passed force residual, seabed clearance, node continuity, and fairlead elevation gates.',
     });
-  if (res.multiTouchdown) {
+  if (res.multiTouchdown && ctx.opMode !== 'workboat') {
     const cl = contactsOf(res);
     f.push({
       level: 'info',
@@ -1543,24 +1678,55 @@ const getStatusFlags = (res, ctx) => {
       text: 'Exceeds SWL',
       tip: `FL ${fF(res.fairleadTension, 1)} ${uF()} > SWL ${fF(minMBL / df, 1)} ${uF()} (MBL ${fFT(minMBL, 1)} ${uF()} / DF ${df})`,
     });
-  (structures || []).forEach((st) => {
-    const c = clearanceAt(res, st, waterDepth);
+  const specs = ctx.structSpecs || (structures || []).map((d) => ({ dist: d, height: 0 }));
+  specs.forEach((st) => {
+    const c = clearanceAt(res, st.dist, waterDepth, st.height);
+    const topRef = st.height > 0 ? `above top-of-pipe (+${fT(st.height, 1)} ${uL()})` : 'above seabed';
     if (c !== null && c <= 0.05)
       f.push({
         level: 'bad',
         code: 'GROUNDED_ON_STRUCTURE',
-        text: `Grounded @ ${fT(st, 1)} ${uL()}`,
-        tip: `Line lies ON the seabed at the structure distance (${fT(st, 1)} ${uL()} from FL).`,
+        text: `Grounded @ ${fT(st.dist, 1)} ${uL()}`,
+        tip: `Line contacts ${st.height > 0 ? `top-of-pipe (+${fT(st.height, 1)} ${uL()})` : 'the seabed'} at the structure distance (${fT(st.dist, 1)} ${uL()} from FL).`,
       });
     else if (c !== null && c < minClearance)
       f.push({
         level: 'bad',
         code: 'LOW_CLEARANCE',
-        text: `Clr ${fL(Math.max(0, c), 1)} ${uL()} @ ${fT(st, 1)} ${uL()}`,
-        tip: `Line is ${fL(c, 1)} ${uL()} above seabed at ${fT(st, 1)} ${uL()} from FL; minimum ${fT(minClearance, 1)} ${uL()}.`,
+        text: `Clr ${fL(Math.max(0, c), 1)} ${uL()} @ ${fT(st.dist, 1)} ${uL()}`,
+        tip: `Line is ${fL(c, 1)} ${uL()} ${topRef} at ${fT(st.dist, 1)} ${uL()} from FL; minimum ${fT(minClearance, 1)} ${uL()}.`,
       });
   });
-  if ((res.anchorUpliftForce || 0) > 0.005)
+  if (ctx.opMode === 'workboat') {
+    if (res.groundedLength > 0.05 || res.multiTouchdown)
+      f.push({
+        level: 'bad',
+        code: 'BELLY_ON_SEABED',
+        text: `Belly on seabed (${fL(res.groundedLength, 1)} ${uL()})`,
+        tip: 'Line belly contacts the seabed during towing/running.',
+      });
+    if (ctx.bollardPull > 0 && res.horizontalTension > ctx.bollardPull)
+      f.push({
+        level: 'bad',
+        code: 'EXCEEDS_BOLLARD_PULL',
+        text: `> Bollard Pull (${fF(ctx.bollardPull, 0)} ${uF()})`,
+        tip: `Required horizontal pull ${fF(res.horizontalTension, 1)} ${uF()} exceeds AHT bollard pull ${fF(ctx.bollardPull, 1)} ${uF()}.`,
+      });
+    if (res.minClearNA)
+      f.push({
+        level: 'warn',
+        code: 'MIN_CLEAR_NA',
+        text: 'Min H N/A',
+        tip: 'Could not clear the seabed within 5000 t tension limit.',
+      });
+    else if (res.isMinClearCase)
+      f.push({
+        level: 'info',
+        code: 'MIN_CLEAR_CASE',
+        text: 'Min H (clear)',
+        tip: 'Minimum horizontal tension so the catenary belly clears the seabed.',
+      });
+  } else if ((res.anchorUpliftForce || 0) > 0.005)
     f.push({
       level: res.isAnchorUplift ? 'bad' : 'warn',
       code: 'ANCHOR_UPLIFT',
@@ -1573,6 +1739,20 @@ const getStatusFlags = (res, ctx) => {
       code: 'BUOY_SUBMERGED',
       text: 'Buoy submerged',
       tip: 'At least one buoy is fully submerged.',
+    });
+  if (res.minClrNA)
+    f.push({
+      level: 'warn',
+      code: 'MIN_CLR_NA',
+      text: 'Min Clr N/A',
+      tip: res.minClrNote || `Minimum clearance (${fT(minClearance, 1)} ${uL()}) could not be reached within tension bounds.`,
+    });
+  else if (res.isMinClrCase)
+    f.push({
+      level: 'info',
+      code: 'MIN_CLR_CASE',
+      text: 'Min Clr',
+      tip: `Minimum horizontal tension solved for ≥ ${fT(minClearance, 1)} ${uL()} vertical clearance over top-of-pipe.`,
     });
   if (res.isSwlCase)
     f.push({
@@ -1592,45 +1772,48 @@ const getStatusFlags = (res, ctx) => {
 };
 const isInvalidCase = (flags) =>
   flags.some((f) =>
-    ['MULTI_TOUCHDOWN', 'BUOY_ON_GROUNDED', 'NOT_CONVERGED', 'OFFSET_NOT_REACHED', 'MAX_NA', 'MAX_INCOMPLETE'].includes(
+    ['MULTI_TOUCHDOWN', 'BUOY_ON_GROUNDED', 'NOT_CONVERGED', 'OFFSET_NOT_REACHED', 'MAX_NA', 'MAX_INCOMPLETE', 'MIN_CLR_NA', 'MIN_CLEAR_NA'].includes(
       f.code
     )
   );
-const parseStructDists = (str) =>
-  (str || '')
-    .split(',')
-    .map((x) => parseFloat(String(x).split('@')[0]))
-    .filter((n) => !Number.isNaN(n) && n > 0);
 const parseStructSectors = (str) =>
   (str || '')
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean)
     .map((raw) => {
-      const [dPart, bPart] = raw.split('@');
+      const [mainPart, hPart] = raw.split('#');
+      const hVal = hPart !== undefined && hPart.trim() !== '' ? parseFloat(hPart) : 0;
+      const height = Number.isFinite(hVal) && hVal > 0 ? hVal : 0;
+      const [dPart, bPart] = mainPart.split('@');
       const dist = parseFloat(dPart);
       if (Number.isNaN(dist) || dist <= 0) return null;
-      if (bPart === undefined) return { dist, bearing: null, half: null, raw };
+      if (bPart === undefined) return { dist, bearing: null, half: null, height, raw };
       const [bStr, wStr] = bPart.split(':');
       const bearing = parseFloat(bStr);
-      if (Number.isNaN(bearing)) return { dist, bearing: null, half: null, raw };
+      if (Number.isNaN(bearing)) return { dist, bearing: null, half: null, height, raw };
       return {
         dist,
         bearing: ((bearing % 360) + 360) % 360,
         half: wStr !== undefined && !Number.isNaN(parseFloat(wStr)) ? Math.abs(parseFloat(wStr)) : 45,
+        height,
         raw,
       };
     })
     .filter(Boolean);
+const parseStructDists = (str) => parseStructSectors(str).map((s) => s.dist);
 const formatStructSectors = (list) =>
   (list || [])
-    .map((s) =>
-      s.bearing === null || s.bearing === undefined || s.bearing === ''
-        ? `${s.dist}`
-        : s.half !== null && s.half !== undefined && s.half !== 45
-        ? `${s.dist}@${s.bearing}:${s.half}`
-        : `${s.dist}@${s.bearing}`
-    )
+    .map((s) => {
+      const base =
+        s.bearing === null || s.bearing === undefined || s.bearing === ''
+          ? `${s.dist}`
+          : s.half !== null && s.half !== undefined && s.half !== 45
+          ? `${s.dist}@${s.bearing}:${s.half}`
+          : `${s.dist}@${s.bearing}`;
+      const h = parseFloat(s.height);
+      return Number.isFinite(h) && h > 0 ? `${base}#${h}` : base;
+    })
     .join(', ');
 const bearingInSector = (lineBearing, st) => {
   if (st.bearing === null || st.bearing === undefined) return true;
@@ -1664,7 +1847,9 @@ const structureCheckRows = (results, cfg, statusCtx) => {
         results.forEach((res) => {
           const fx = safeFloat(res?.fairleadX, 0);
           const crosses = st.dist < fx;
-          const clr = crosses ? clearanceAt(res, st.dist, statusCtx?.waterDepth ?? 0) : null;
+          const wdVal = statusCtx?.waterDepth ?? 0;
+          const clr = crosses ? clearanceAt(res, st.dist, wdVal, st.height) : null;
+          const ca = crosses ? closestApproach2D(res, st.dist, wdVal, st.height) : null;
           const tooClose = Math.abs(fx - st.dist) < gmi;
           const grounded = crosses && clr !== null && clr <= 0.05;
           const low = crosses && clr !== null && clr < minC;
@@ -1673,7 +1858,9 @@ const structureCheckRows = (results, cfg, statusCtx) => {
             line: b.name,
             bearing: b.trueBearing,
             dist: st.dist,
+            height: st.height || 0,
             clr,
+            dist2D: ca ? ca.dist2D : null,
             sev,
             crosses,
             tooClose,
@@ -1782,7 +1969,7 @@ const buildNodes = (res, snapSegs, snapBuoys, WD) => {
   const Vout = new Array(n);
   const Hl = new Array(n);
   const lift = new Array(n).fill(0);
-  let v = flat[0] ? 0 : res.anchorUpliftForce || 0;
+  let v = Number.isFinite(res.end2V) ? res.end2V : flat[0] ? 0 : res.anchorUpliftForce || 0;
   for (let i = 0; i < n; i++) {
     const p = P[i];
     if (i > 0) {
@@ -1855,7 +2042,7 @@ const buildNodes = (res, snapSegs, snapBuoys, WD) => {
     const isJ = !!(p.isJoint && i > 0);
     if (isJ && Math.abs(p.s - P[i - 1].s) < 1e-6) continue;
     const tags = [];
-    if (i === 0) tags.push('anchor');
+    if (i === 0) tags.push(Number.isFinite(res.end2V) ? 'end2' : 'anchor');
     if (i === n - 1) tags.push('fairlead');
     if (p.isBuoy) tags.push('buoy');
     const nextJoint = i + 1 < n && P[i + 1].isJoint && Math.abs(P[i + 1].s - p.s) < 1e-6;
@@ -1903,7 +2090,9 @@ const buildNodes = (res, snapSegs, snapBuoys, WD) => {
   };
   rows.forEach(decorate);
   const dFL = T[n - 1] - res.fairleadTension;
-  const anchorRef = flat[0]
+  const anchorRef = Number.isFinite(res.end2Tension)
+    ? res.end2Tension
+    : flat[0]
     ? res.anchorTension
     : res.anchorResultantTension ?? Math.hypot(res.anchorTension || 0, res.anchorUpliftForce || 0);
   const dAn = T[0] - anchorRef;
@@ -2019,6 +2208,7 @@ const resampleNodes = (model, rowsAsc, mode, stepM) => {
 const nodeKindLabel = (r) => {
   const t = r.tags;
   const parts = [];
+  if (t.includes('end2')) parts.push('AHT / End-2');
   if (t.includes('anchor')) parts.push('Anchor');
   if (t.includes('fairlead')) parts.push('Fairlead');
   if (t.includes('buoy')) parts.push('B' + (Number.isInteger(+r.buoy?.buoyIndex) ? +r.buoy.buoyIndex + 1 : '?'));
@@ -2104,6 +2294,11 @@ const csvCell = (v) => {
 const cfgWD = (c) => parseFloat(c.calcWaterDepth ?? c.waterDepth) || 0;
 const createDefaultConfig = (id) => ({
   id,
+  opMode: 'moored',
+  end2Ref: 'swl',
+  end2Elev: 1.5,
+  bollardPull: 80,
+  suspendedAnchorWt: 0,
   projectName: `Mooring_Line_${id}`,
   waterDepth: 73,
   fairleadElev: '3',
@@ -2128,6 +2323,7 @@ const createDefaultConfig = (id) => ({
   tensionsStr: '5, 20, 40',
   calcMode: 'tension',
   showMaxTension: false,
+  showMinClearance: false,
   patternType: 'tender_8pt',
   rigHeading: 0,
   anchorBearings: PATTERN_TEMPLATES.tender_8pt.map((a) => ({ ...a })),
@@ -2149,6 +2345,11 @@ const importJsonConfig = (data) => {
   }
   const updates = {};
   if (data.projectName !== undefined) updates.projectName = data.projectName;
+  updates.opMode = data.opMode === 'workboat' ? 'workboat' : 'moored';
+  if (data.end2Ref !== undefined) updates.end2Ref = data.end2Ref === 'seabed' ? 'seabed' : 'swl';
+  if (data.end2Elev !== undefined) updates.end2Elev = data.end2Elev;
+  if (data.bollardPull !== undefined) updates.bollardPull = data.bollardPull;
+  if (data.suspendedAnchorWt !== undefined) updates.suspendedAnchorWt = data.suspendedAnchorWt;
   if (data.waterDepth !== undefined) updates.waterDepth = data.waterDepth;
   if (data.fairleadElev !== undefined) updates.fairleadElev = data.fairleadElev;
   if (data.subseaStructuresStr !== undefined) updates.subseaStructuresStr = data.subseaStructuresStr;
@@ -2177,6 +2378,7 @@ const importJsonConfig = (data) => {
   if (data.tensionsStr !== undefined) updates.tensionsStr = data.tensionsStr;
   if (data.calcMode !== undefined) updates.calcMode = data.calcMode;
   if (data.showMaxTension !== undefined) updates.showMaxTension = data.showMaxTension;
+  if (data.showMinClearance !== undefined) updates.showMinClearance = !!data.showMinClearance;
   if (data.patternType !== undefined) updates.patternType = data.patternType;
   updates.rigHeading = safeFloat(data.rigHeading, 0);
   if (data.anchorBearings !== undefined) updates.anchorBearings = data.anchorBearings;
@@ -2215,8 +2417,15 @@ const validateConfig = (cfg) => {
     .map((x) => x.trim())
     .filter(Boolean)
     .forEach((x) => {
-      const d = parseFloat(x.split('@')[0]);
+      const [mainPart, hPart] = x.split('#');
+      const d = parseFloat(mainPart.split('@')[0]);
       if (Number.isNaN(d) || d <= 0) e.push(`Structure "${x}": distance must be greater than 0`);
+      if (hPart !== undefined) {
+        const hv = hPart.trim() === '' ? NaN : Number(hPart.trim());
+        if (!Number.isFinite(hv) || hv < 0) e.push(`Structure "${x}": height must be 0 or greater`);
+        else if (!Number.isNaN(wd) && wd > 0 && hv >= wd)
+          e.push(`Structure "${x}": height (${hv} m) must be less than water depth (${wd} m)`);
+      }
     });
   const fl = parseFloat(cfg.fairleadElev);
   if (cfg.fairleadElev === '' || Number.isNaN(fl) || fl < 0) e.push('Fairlead elevation must be 0 or greater');
@@ -2229,8 +2438,18 @@ const validateConfig = (cfg) => {
     if (Number.isNaN(parseFloat(s.frictionCoeff)) || parseFloat(s.frictionCoeff) < 0)
       e.push(`Segment ${i + 1}: friction must be 0 or greater`);
   });
-  if (!Number.isNaN(wd) && totalLen > 0 && totalLen <= wd + (fl || 0)) {
-    e.push(`Payout ${totalLen.toFixed(0)} m is shorter than the vertical span`);
+  if (!Number.isNaN(wd) && totalLen > 0) {
+    if (isWorkboat(cfg)) {
+      const e2z = calcEnd2Z(cfg);
+      if (Number.isNaN(e2z) || e2z >= wd) e.push(`End-2 elevation (${e2z.toFixed(1)} m) must be above seabed (< ${wd} m)`);
+      if (totalLen <= Math.abs(e2z - -(fl || 0))) e.push(`Payout ${totalLen.toFixed(0)} m must exceed vertical span |End-2 Z - FL Z|`);
+      if (cfg.bollardPull !== '' && cfg.bollardPull !== undefined && (Number.isNaN(Number(cfg.bollardPull)) || Number(cfg.bollardPull) < 0))
+        e.push('Bollard pull must be 0 or greater');
+      if (cfg.suspendedAnchorWt !== '' && cfg.suspendedAnchorWt !== undefined && (Number.isNaN(Number(cfg.suspendedAnchorWt)) || Number(cfg.suspendedAnchorWt) < 0))
+        e.push('Suspended anchor weight must be 0 or greater');
+    } else if (totalLen <= wd + (fl || 0)) {
+      e.push(`Payout ${totalLen.toFixed(0)} m is shorter than the vertical span`);
+    }
   }
   const dists = (cfg.buoys || []).map((b) => parseFloat(b.distanceFromAnchor));
   (cfg.buoys || []).forEach((b, i) => {
@@ -2439,6 +2658,10 @@ function buildEnginePayload(cfg, apiKey = '') {
     calculateMax: !!cfg.showMaxTension,
     pointFormat: 'c1',
   };
+  if (isWorkboat(cfg)) {
+    payload.end2Z = calcEnd2Z(cfg);
+    payload.calculateMax = false;
+  }
   if (apiKey) payload.apiKey = apiKey;
   return { payload, processedSegments };
 }
@@ -2448,6 +2671,7 @@ const physKeyOf = (payload) => {
   return JSON.stringify([
     payload.waterDepth,
     payload.targetZ,
+    payload.end2Z !== undefined ? nz(payload.end2Z) : null,
     payload.segments.map((sg) => [sg.type, nz(sg.length), nz(sg.w), nz(sg.w_wet), nz(sg.EA), nz(sg.frictionCoeff)]),
     payload.buoys.map((b) => [
       b.distanceFromAnchor,
@@ -2462,11 +2686,17 @@ const physKeyOf = (payload) => {
 async function runCalculation({
   cfg,
   workerUrl = DEFAULT_WORKER_URL,
+  workboatUrl = DEFAULT_WORKBOAT_URL,
   apiKey = '',
   force = false,
 }) {
+  const wbMode = isWorkboat(cfg);
+  const targetUrl = wbMode ? String(workboatUrl || '').trim() : workerUrl;
+  if (wbMode && !targetUrl) {
+    throw new Error('Workboat Worker URL not set — open Cloud Worker popover to enter your Workboat Worker URL.');
+  }
   const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
-  const calcMode = cfg.calcMode || 'tension';
+  const calcMode = wbMode && cfg.calcMode === 'fltension' ? 'tension' : cfg.calcMode || 'tension';
   const rawTargets = (cfg.tensionsStr || '')
     .split(',')
     .map((s) => s.trim())
@@ -2479,13 +2709,16 @@ async function runCalculation({
     .filter((n) => !Number.isNaN(n) && (n > 0 || (calcMode === 'offset' && n === 0)))
     .sort((a, b) => a - b);
   const dedupInputs = inputs.filter((v, i, arr) => arr.indexOf(v) === i);
-  if (dedupInputs.length === 0 && !cfg.showMaxTension) {
+  const structSpecsForCalc = parseStructSectors(cfg.subseaStructuresStr);
+  const wantMinClr = !!cfg.showMinClearance && structSpecsForCalc.length > 0;
+  if (dedupInputs.length === 0 && !cfg.showMaxTension && !wantMinClr) {
     return { empty: true, ignored };
   }
 
   const { payload, processedSegments } = buildEnginePayload(cfg, apiKey);
+  payload.calcMode = calcMode;
   const physKey = physKeyOf(payload);
-  const jobKey = (b) => `${workerUrl}|${physKey}|${b.calcMode}|${b.calculateMax ? 'MAX' : b.targets.join(',')}`;
+  const jobKey = (b) => `${targetUrl}|${physKey}|${b.calcMode}|${b.calculateMax ? 'MAX' : b.targets.join(',')}`;
 
   let engineSeen = '';
   let totalSteps = 0;
@@ -2503,15 +2736,15 @@ async function runCalculation({
       }
     }
     nSent++;
-    if (body.calcMode === 'offset' && body.targets.length === 1 && !body.ofsHint) {
+    if (body.calcMode === 'offset' && body.targets.length === 1 && !body.ofsHint && !wbMode) {
       const hh = hintFor(physKey, body.targets[0]);
       if (hh) body = { ...body, ofsHint: hh };
     }
     let out;
     try {
-      out = await invokeCloudEngine(workerUrl, body, 12000);
+      out = await invokeCloudEngine(targetUrl, body, 12000);
     } catch (e) {
-      if (e && e.name === 'AbortError') out = await invokeCloudEngine(workerUrl, body, 15000);
+      if (e && e.name === 'AbortError') out = await invokeCloudEngine(targetUrl, body, 15000);
       else throw e;
     }
     engineSeen = engineSeen || out.engineVersion || '';
@@ -2523,14 +2756,18 @@ async function runCalculation({
   };
 
   const jobs = dedupInputs.map((t) => ({ ...payload, targets: [t], calculateMax: false }));
-  if (cfg.showMaxTension) jobs.push({ ...payload, targets: [], calculateMax: true });
+  if (cfg.showMaxTension) {
+    if (wbMode) jobs.push({ ...payload, calcMode: 'minclear', targets: [0], calculateMax: false });
+    else jobs.push({ ...payload, targets: [], calculateMax: true });
+  }
+  if (jobs.length === 0 && wantMinClr) jobs.push({ ...payload, calcMode: 'tension', targets: [10], calculateMax: false });
 
   const settled = await Promise.allSettled(jobs.map(execOne));
   const merged = [];
   const failed = [];
   settled.forEach((r, k) => {
     const unitTag = calcMode === 'offset' ? ' m' : ' t';
-    const label = jobs[k].calculateMax ? 'Find Max' : `${jobs[k].targets[0]}${unitTag}`;
+    const label = jobs[k].calculateMax ? 'Find Max' : jobs[k].calcMode === 'minclear' ? 'Find Min H' : `${jobs[k].targets[0]}${unitTag}`;
     if (r.status === 'fulfilled') merged.push(...r.value);
     else {
       failed.push({ label, err: r.reason });
@@ -2542,8 +2779,8 @@ async function runCalculation({
     throw failed[0].err || new Error('All Worker requests failed');
   }
 
-  // Auto-solve SWL operating-limit case if inside calculated range (for tension or fltension mode)
-  if ((calcMode === 'tension' || calcMode === 'fltension') && merged.length) {
+  // Auto-solve SWL operating-limit case if inside calculated range (moored mode only)
+  if (!wbMode && (calcMode === 'tension' || calcMode === 'fltension') && merged.length) {
     try {
       const mb = mblSummary(cfg.segments);
       const dfv = parseFloat(cfg.designFactor) > 0 ? parseFloat(cfg.designFactor) : DEFAULT_DF;
@@ -2606,6 +2843,27 @@ async function runCalculation({
     } catch {}
   }
 
+  // Client-side Find Min Clr solver (Phase 1)
+  if (wantMinClr && (calcMode === 'tension' || calcMode === 'fltension') && merged.length) {
+    try {
+      const minClr = safeFloat(cfg.minClearance, DEFAULT_MIN_CLEARANCE);
+      const wd = parseFloat(cfg.waterDepth);
+      const mb = mblSummary(cfg.segments);
+      const dfv = parseFloat(cfg.designFactor) > 0 ? parseFloat(cfg.designFactor) : DEFAULT_DF;
+      const swl = mb.hasMBL ? mb.minMBL / dfv : NaN;
+      const minClrRes = await solveMinClearanceCase({
+        merged,
+        payload,
+        execOne,
+        structSpecs: structSpecsForCalc,
+        minClearance: minClr,
+        wd,
+        swl,
+      });
+      if (minClrRes) merged.push(minClrRes);
+    } catch {}
+  }
+
   merged.sort((a, b) => (a.isMaxTensionCase ? 1 : 0) - (b.isMaxTensionCase ? 1 : 0) || a.horizontalTension - b.horizontalTension);
 
   const elapsedMs = Math.round((typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0);
@@ -2624,6 +2882,137 @@ async function runCalculation({
       nCached,
     },
   };
+}
+
+// Client-side Find Min Clr tension solver (Phase 1 — zero Worker changes)
+async function solveMinClearanceCase({ merged, payload, execOne, structSpecs, minClearance, wd, swl }) {
+  if (!structSpecs.length || !(minClearance > 0)) return null;
+  const MAX_PROBES = 10;
+  let probes = 0;
+
+  const isUsable = (r) =>
+    r &&
+    r.converged !== false &&
+    !r.maxNA &&
+    !r.maxIncomplete &&
+    !(r.seabedContactSuspended && !r.multiTouchdown && !String(r.solver || '').startsWith('collocation'));
+
+  const evalMargin = (r) => {
+    if (!isUsable(r)) return { valid: false, crossed: false, margin: -Infinity, worstClr: null };
+    let minM = Infinity;
+    let worstClr = Infinity;
+    let crossed = false;
+    for (const st of structSpecs) {
+      const c = clearanceAt(r, st.dist, wd, st.height);
+      if (c !== null) {
+        crossed = true;
+        if (c < worstClr) worstClr = c;
+        const m = c - minClearance;
+        if (m < minM) minM = m;
+      }
+    }
+    return { valid: true, crossed, margin: crossed ? minM : Infinity, worstClr: crossed ? worstClr : null };
+  };
+
+  const probeH = async (hVal) => {
+    if (probes >= MAX_PROBES) return null;
+    const h = Math.round(Math.max(0.5, Math.min(5000, hVal)) * 1000) / 1000;
+    probes++;
+    const arr = await execOne({ ...payload, calcMode: 'tension', targets: [h], calculateMax: false });
+    const r = arr && arr[0];
+    if (!r) return null;
+    return { r, ...evalMargin(r) };
+  };
+
+  const samples = merged
+    .filter(isUsable)
+    .map((r) => ({ r, ...evalMargin(r) }))
+    .filter((s) => s.valid)
+    .sort((a, b) => a.r.horizontalTension - b.r.horizontalTension);
+
+  if (!samples.length) return null;
+
+  const insertSorted = (pt) => {
+    if (!pt || !pt.valid) return;
+    samples.push(pt);
+    samples.sort((a, b) => a.r.horizontalTension - b.r.horizontalTension);
+  };
+
+  const findLowestBracket = () => {
+    for (let i = 0; i < samples.length - 1; i++) {
+      const a = samples[i], b = samples[i + 1];
+      if (a.crossed && a.margin < 0 && b.crossed && b.margin >= 0) return [a, b];
+    }
+    return null;
+  };
+
+  let bracket = findLowestBracket();
+  const hCap = Math.min(5000, Math.max(500, Number.isFinite(swl) ? swl * 2.5 : 800));
+
+  // Case A: All crossed samples fail -> double H up to hCap (max 5 bracket probes)
+  if (!bracket && samples.every((s) => !s.crossed || s.margin < 0)) {
+    let curH = samples[samples.length - 1].r.horizontalTension;
+    while (!bracket && curH < hCap && probes < 5) {
+      curH = Math.min(hCap, curH * 2);
+      const pt = await probeH(curH);
+      if (!pt) break;
+      insertSorted(pt);
+      bracket = findLowestBracket();
+    }
+    if (!bracket) {
+      const last = samples[samples.length - 1];
+      if (last.crossed && last.margin < 0) {
+        return {
+          ...last.r,
+          isMinClrCase: true,
+          minClrNA: true,
+          minClrNote: `Clearance < ${minClearance} m up to ${last.r.horizontalTension.toFixed(1)} t`,
+        };
+      }
+      return null;
+    }
+  }
+
+  // Case B: Lowest crossed sample already passes -> halve H down to 0.5 t
+  if (!bracket) {
+    const firstPass = samples.find((s) => s.crossed && s.margin >= 0);
+    if (!firstPass) return null;
+    let curH = firstPass.r.horizontalTension;
+    while (!bracket && curH > 0.5 && probes < 5) {
+      curH = Math.max(0.5, curH / 2);
+      const pt = await probeH(curH);
+      if (!pt) break;
+      insertSorted(pt);
+      bracket = findLowestBracket();
+      if (curH <= 0.5) break;
+    }
+    if (!bracket) {
+      const lowestPass = samples.find((s) => s.crossed && s.margin >= 0);
+      return lowestPass ? { ...lowestPass.r, isMinClrCase: true, minClrAtFloor: true } : null;
+    }
+  }
+
+  // Refine [lo (FAIL), hi (PASS)] with safeguarded secant/bisection
+  let [lo, hi] = bracket;
+  while (probes < MAX_PROBES) {
+    const wH = hi.r.horizontalTension - lo.r.horizontalTension;
+    const tolH = Math.max(0.1, 0.005 * hi.r.horizontalTension);
+    if (wH <= tolH || (hi.margin >= 0 && hi.margin <= 0.15)) break;
+
+    let hNext = 0.5 * (lo.r.horizontalTension + hi.r.horizontalTension);
+    if (hi.margin - lo.margin > 1e-4) {
+      const sec = lo.r.horizontalTension + (-lo.margin * wH) / (hi.margin - lo.margin);
+      if (sec > lo.r.horizontalTension + 0.15 * wH && sec < hi.r.horizontalTension - 0.15 * wH) {
+        hNext = sec;
+      }
+    }
+    const mid = await probeH(hNext);
+    if (!mid || !mid.valid) break;
+    if (mid.crossed && mid.margin >= 0) hi = mid;
+    else lo = mid;
+  }
+
+  return { ...hi.r, isMinClrCase: true };
 }
 async function runSweepCurve({ cfg, workerUrl = DEFAULT_WORKER_URL, apiKey = '' }) {
   const { payload } = buildEnginePayload(cfg, apiKey);
@@ -3066,6 +3455,7 @@ function prepareProfileData(configs, activeConfigId, isDark, statusCtx, smoothMo
         anchor: transformedAnchor,
         color,
         isMax: !!res.isMaxTensionCase,
+        isMinClr: !!res.isMinClrCase,
         isSwl: !!res.isSwlCase,
       });
     });
@@ -3263,32 +3653,49 @@ function buildProfileSvgElement({
 
   // Subsea structure verticals & clearance gates
   const minClrM = statusCtx?.minClearance;
-  (structures || []).forEach((stX) => {
+  const structSpecs = statusCtx?.structSpecs || (structures || []).map((d) => ({ dist: d, height: 0 }));
+  structSpecs.forEach((st) => {
+    const stX = st.dist;
+    const stH = st.height || 0;
     const px = sx(stX);
     if (px < Lm || px > Lm + PW) return;
+    const zTopPx = stH > 0 ? Math.min(zBed - 8, sz(activeWD - stH)) : zBed - 8;
+    const topBoxH = Math.max(8, zBed - zTopPx);
     gPlot.appendChild(s('line', { x1: px, y1: Tm, x2: px, y2: zBed, stroke: pal.bad, 'stroke-width': 1, 'stroke-dasharray': '3 3', 'stroke-opacity': 0.55 }));
-    gPlot.appendChild(s('rect', { x: px - 12, y: zBed - 16, width: 24, height: 16, fill: isDark ? 'rgba(240,82,82,0.16)' : 'rgba(196,30,34,0.1)', stroke: pal.bad, 'stroke-width': 1, 'stroke-dasharray': '2 2' }));
-    gPlot.appendChild(s('rect', { x: px - 6, y: zBed - 8, width: 12, height: 8, fill: pal.bad }));
+    gPlot.appendChild(s('rect', { x: px - 12, y: zTopPx - 8, width: 24, height: topBoxH + 8, fill: isDark ? 'rgba(240,82,82,0.16)' : 'rgba(196,30,34,0.1)', stroke: pal.bad, 'stroke-width': 1, 'stroke-dasharray': '2 2' }));
+    gPlot.appendChild(s('rect', { x: px - 6, y: zTopPx, width: 12, height: topBoxH, fill: pal.bad }));
     gPlot.appendChild(
       s(
         'text',
-        { x: px, y: zBed - 20, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: pal.bad, style: `paint-order:stroke;stroke:${pal.halo};stroke-width:3` },
-        `Struct ${fT(stX, 1)} ${uL()}`
+        { x: px, y: zTopPx - 12, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: pal.bad, style: `paint-order:stroke;stroke:${pal.halo};stroke-width:3` },
+        `Struct ${fT(stX, 1)} ${uL()}${stH > 0 ? ` (+${fT(stH, 1)})` : ''}`
       )
     );
     if (selRes && Number.isFinite(minClrM) && minClrM > 0) {
-      const cy = sz(activeWD - minClrM);
-      const clr = clearanceAt(selRes, stX, activeWD);
+      const cy = sz(activeWD - stH - minClrM);
+      const ca = closestApproach2D(selRes, stX, activeWD, stH);
+      const clr = ca ? ca.vClr : clearanceAt(selRes, stX, activeWD, stH);
       const ok = clr === null ? null : clr >= minClrM;
       const col = ok === false ? pal.bad : ok ? pal.ok : pal.muted;
+      if (ca) {
+        const topY = sz(activeWD - stH);
+        const nx = sx(ca.nearXFromFL);
+        const nz = sz(ca.nearZ);
+        gPlot.appendChild(s('line', { x1: px, y1: topY, x2: nx, y2: nz, stroke: col, 'stroke-width': 1.2, 'stroke-dasharray': '3 2', 'stroke-opacity': 0.8 }));
+        gPlot.appendChild(s('circle', { cx: nx, cy: nz, r: 2.5, fill: col }));
+      }
       gPlot.appendChild(s('line', { x1: px - 13, y1: cy, x2: px + 13, y2: cy, stroke: col, 'stroke-width': 2 }));
       gPlot.appendChild(s('line', { x1: px - 13, y1: cy - 3, x2: px - 13, y2: cy + 3, stroke: col, 'stroke-width': 1.2 }));
       gPlot.appendChild(s('line', { x1: px + 13, y1: cy - 3, x2: px + 13, y2: cy + 3, stroke: col, 'stroke-width': 1.2 }));
+      const gateTxt =
+        ca && clr !== null
+          ? `min ${fT(minClrM, 1)} · V ${fL(Math.max(0, ca.vClr), 1)}${Math.abs(ca.vClr - ca.dist2D) >= 0.05 ? ` / 2D ${fL(ca.dist2D, 1)}` : ''} ${uL()} ${ok ? '✓' : '✕'}`
+          : `min ${fT(minClrM, 1)}${clr !== null ? ` · ${fL(Math.max(0, clr), 1)} ${uL()} ${ok ? '✓' : '✕'}` : ''}`;
       gPlot.appendChild(
         s(
           'text',
           { x: px + 17, y: cy + 3, 'font-size': 10, 'font-weight': 700, fill: col, style: `paint-order:stroke;stroke:${pal.halo};stroke-width:3` },
-          `min ${fT(minClrM, 1)}${clr !== null ? ` · ${fL(Math.max(0, clr), 1)} ${uL()} ${ok ? '✓' : '✕'}` : ''}`
+          gateTxt
         )
       );
     }
@@ -3402,21 +3809,102 @@ function buildProfileSvgElement({
         }
       });
     }
-    // Anchor
+    // Anchor or AHT Workboat stern silhouette
     if (c.anchor) {
-      gPlot.appendChild(
-        s('rect', {
-          x: sx(c.anchor.x) - 4.5,
-          y: sz(c.anchor.z) - 4.5,
-          width: 9,
-          height: 9,
-          fill: c.color,
-          stroke: pal.buoyStroke,
-          'stroke-width': 1,
-        })
-      );
+      const ax = sx(c.anchor.x);
+      const az = sz(c.anchor.z);
+      if (isWorkboat(activeCfg)) {
+        const isSubmergedEnd2 = c.anchor.z > 2;
+        const boatY = isSubmergedEnd2 ? zSurf : az;
+        if (isSubmergedEnd2) {
+          // Vertical AHT work wire from surface vessel down to suspended anchor
+          gPlot.appendChild(
+            s('line', {
+              x1: ax,
+              y1: boatY + 1,
+              x2: ax,
+              y2: az - 5,
+              stroke: c.color,
+              'stroke-width': emph ? 1.5 : 1,
+              'stroke-dasharray': '4 3',
+              'stroke-opacity': dim ? 0.3 : 0.85,
+            })
+          );
+          // Suspended anchor diamond at End-2 underwater
+          gPlot.appendChild(
+            s('path', {
+              d: `M${ax},${az - 5.5} L${ax + 5.5},${az} L${ax},${az + 5.5} L${ax - 5.5},${az} Z`,
+              fill: c.color,
+              stroke: pal.buoyStroke,
+              'stroke-width': 1,
+            })
+          );
+        }
+        // AHT Workboat silhouette always floats at sea surface (or stern roller elevation near SWL)
+        if (!isSubmergedEnd2 || emph) {
+          gPlot.appendChild(
+            s('path', {
+              d: `M${ax - 12},${boatY - 5} L${ax + 6},${boatY - 5} L${ax + 11},${boatY + 1} L${ax - 12},${boatY + 1} Z`,
+              fill: c.color,
+              stroke: pal.buoyStroke,
+              'stroke-width': 1,
+            })
+          );
+          gPlot.appendChild(
+            s('rect', { x: ax - 9, y: boatY - 10, width: 7, height: 5, fill: pal.bg, stroke: c.color, 'stroke-width': 1.2 })
+          );
+          if (emph) {
+            gPlot.appendChild(
+              s(
+                'text',
+                { x: ax, y: boatY - 13, 'text-anchor': 'middle', 'font-size': 9.5, 'font-weight': 700, fill: c.color, style: `paint-order:stroke;stroke:${pal.halo};stroke-width:3` },
+                'AHT'
+              )
+            );
+            if (isSubmergedEnd2) {
+              gPlot.appendChild(
+                s(
+                  'text',
+                  { x: ax - 9, y: az + 3, 'text-anchor': 'end', 'font-size': 9.5, 'font-weight': 700, fill: c.color, style: `paint-order:stroke;stroke:${pal.halo};stroke-width:3` },
+                  `Anchor (${fL(activeWD - c.anchor.z, 1)} ${uL()} off bed)`
+                )
+              );
+            }
+          }
+        }
+      } else {
+        gPlot.appendChild(
+          s('rect', {
+            x: ax - 4.5,
+            y: az - 4.5,
+            width: 9,
+            height: 9,
+            fill: c.color,
+            stroke: pal.buoyStroke,
+            'stroke-width': 1,
+          })
+        );
+      }
     }
   });
+
+  // Workboat deepest belly clearance indicator for selected case
+  if (isWorkboat(activeCfg) && selRes && Number.isFinite(selRes.bellyDepth) && Number.isFinite(selRes.bellyX)) {
+    const bx = sx(Math.max(0, (selRes.fairleadX || 0) - selRes.bellyX));
+    const bz = sz(selRes.bellyDepth);
+    const col = selRes.bellyClearance <= 0.05 ? pal.bad : pal.ok;
+    if (bx >= Lm && bx <= Lm + PW) {
+      gPlot.appendChild(s('line', { x1: bx, y1: bz, x2: bx, y2: zBed, stroke: col, 'stroke-width': 1.4, 'stroke-dasharray': '3 2' }));
+      gPlot.appendChild(s('circle', { cx: bx, cy: bz, r: 3.5, fill: col, stroke: pal.bg, 'stroke-width': 1 }));
+      gPlot.appendChild(
+        s(
+          'text',
+          { x: bx, y: Math.max(Tm + 14, bz - 8), 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: col, style: `paint-order:stroke;stroke:${pal.halo};stroke-width:3` },
+          `Belly clr ${fL(selRes.bellyClearance || 0, 1)} ${uL()}`
+        )
+      );
+    }
+  }
 
   // Live What-If preview dashed overlay
   if (whatIfRes && Array.isArray(whatIfRes.points) && whatIfRes.points.length > 1) {
@@ -3483,7 +3971,7 @@ function buildProfileSvgElement({
 
   return {
     svg: svgRoot,
-    meta: { W, H, Lm, Rm, Tm, Bm, PW, PH, xMin, xMax, minDepth, maxDepth, canCrop, cropped, verticalExag, chartData, structures },
+    meta: { W, H, Lm, Rm, Tm, Bm, PW, PH, xMin, xMax, minDepth, maxDepth, canCrop, cropped, verticalExag, chartData, structures, structSpecs },
   };
 }
 function renderProfileViewport(host, state, actions) {
@@ -3641,7 +4129,9 @@ function renderProfileViewport(host, state, actions) {
         )
       );
 
-      const st = (m.structures || []).find((d) => Math.abs(d - xVal) <= Math.max(5, (6 / m.PW) * (m.xMax - m.xMin)));
+      const st = (m.structSpecs || (m.structures || []).map((d) => ({ dist: d, height: 0 }))).find(
+        (sObj) => Math.abs(sObj.dist - xVal) <= Math.max(5, (6 / m.PW) * (m.xMax - m.xMin))
+      );
       const tipLeft = px + 14 + 280 > m.W ? Math.max(6, px - 14 - 280) : px + 14;
       const tipTop = Math.max(6, Math.min(py - 16, m.H - 40 - rows.length * 20));
       tipCard.style.left = `${tipLeft}px`;
@@ -3655,7 +4145,7 @@ function renderProfileViewport(host, state, actions) {
           h('span', { style: 'color:var(--fg-muted);font-weight:500' }, `z ${fL(zVal, 1)} ${uL()}`)
         ),
         st !== undefined
-          ? h('div', { style: 'color:var(--bad);font-weight:700;margin-bottom:3px' }, `Structure @ ${fT(st, 1)} ${uL()}`)
+          ? h('div', { style: 'color:var(--bad);font-weight:700;margin-bottom:3px' }, `Structure @ ${fT(st.dist, 1)} ${uL()}${st.height > 0 ? ` (ToP +${fT(st.height, 1)}${uL()})` : ''}`)
           : null,
         rows.length === 0
           ? h('div', { style: 'color:var(--fg-muted)' }, 'Beyond anchor / no line at this X')
@@ -3667,7 +4157,7 @@ function renderProfileViewport(host, state, actions) {
                   'span',
                   { style: 'display:flex;align-items:center;gap:5px;min-width:0;overflow:hidden' },
                   h('span', { style: { width: '7px', height: '7px', borderRadius: '50%', background: rw.c.color, flexShrink: 0 } }),
-                  h('span', { className: 'mono', style: 'font-weight:600' }, `${fF(rw.c.horizontalTension, 1)} ${uF()}${rw.c.isMax ? ' Max' : rw.c.isSwl ? ' SWL' : ''}`),
+                  h('span', { className: 'mono', style: 'font-weight:600' }, `${fF(rw.c.horizontalTension, 1)} ${uF()}${rw.c.isMax ? ' Max' : rw.c.isMinClr ? ' Min Clr' : rw.c.isSwl ? ' SWL' : ''}`),
                   rw.nb.map((b, k) => h('span', { style: 'color:var(--fg-muted)' }, `B${getBuoyDisplayNumber(b, [], k)} ${b.isSlack ? 'SLACK' : `${((b.buoyUtilization || 0) * 100).toFixed(0)}%`}`))
                 ),
                 h(
@@ -3812,9 +4302,12 @@ function buildPlanSvgElement({ cfg, isDark, statusCtx, selIdx, showAll, zoomNear
   const results = cfg?.results || [];
   const buoysInput = cfg?.buoys || [];
   const structs = parseStructSectors(cfg?.subseaStructuresStr || '');
-  const bearings = effectiveBearings(cfg);
-  const GMI_MIN = statusCtx?.gmi ?? DEFAULT_GMI_MIN;
+  const wbMode = isWorkboat(cfg);
   const hdg = safeFloat(cfg?.rigHeading, 0);
+  const bearings = wbMode
+    ? [{ name: 'AHT', bearing: hdg, relBearing: 0, trueBearing: ((hdg % 360) + 360) % 360 }]
+    : effectiveBearings(cfg);
+  const GMI_MIN = statusCtx?.gmi ?? DEFAULT_GMI_MIN;
 
   const getFX = (r) => safeFloat(r?.fairleadX, 0);
   const getGL = (r) => safeFloat(r?.groundedLength, 0);
@@ -4052,9 +4545,15 @@ function renderPlanViewport(host, state, actions) {
                       'tr',
                       null,
                       h('td', { style: 'font-weight:700' }, `${rw.line} (${rw.bearing.toFixed(0)}°)`),
-                      h('td', { className: 'mono' }, `${fT(rw.dist, 1)} ${uL()}`),
+                      h('td', { className: 'mono' }, `${fT(rw.dist, 1)} ${uL()}${rw.height > 0 ? ` (+${fT(rw.height, 1)})` : ''}`),
                       h('td', { className: 'mono' }, rw.caseLabel),
-                      h('td', { className: 'mono' }, rw.clr === null ? '-' : `${fL(Math.max(0, rw.clr), 1)} ${uL()}`),
+                      h(
+                        'td',
+                        { className: 'mono' },
+                        rw.clr === null
+                          ? '-'
+                          : `${fL(Math.max(0, rw.clr), 1)}${rw.dist2D !== null && Math.abs(rw.clr - rw.dist2D) >= 0.05 ? ` / 2D ${fL(rw.dist2D, 1)}` : ''} ${uL()}`
+                      ),
                       h('td', { className: 'mono' }, `${fL(rw.anchorGap, 0)} ${uL()}`),
                       h('td', null, h('span', { className: `pill ${rw.level}`, title: rw.tip }, rw.label))
                     )
@@ -4303,7 +4802,8 @@ function renderCurveViewport(host, state, actions) {
       : null,
     cfg?.sweepCurve?.length
       ? h('p', { style: 'margin-top:8px;color:var(--ok);font-size:11px;font-weight:600' }, `✓ 16-pt stiffness envelope loaded (${cfg.sweepCurve.length} Worker v5 points).`)
-      : h(
+      : !isWorkboat(cfg)
+      ? h(
           'div',
           { style: 'margin-top:10px;padding-top:8px;border-top:1px solid var(--border-sub)' },
           h(
@@ -4318,6 +4818,7 @@ function renderCurveViewport(host, state, actions) {
             sweepLoading ? 'Loading Curve…' : 'Load 16-pt Stiffness Curve'
           )
         )
+      : null
   );
 
   host.replaceChildren(
@@ -4803,7 +5304,7 @@ function renderCompareViewport(host, state, actions) {
   const summaryOf = (c) => {
     const res = c.results || [];
     const maxCase = res.find((r) => r.isMaxTensionCase && !r.maxNA) || null;
-    const reg = res.filter((r) => !r.isMaxTensionCase && !r.isSwlCase);
+    const reg = res.filter((r) => !r.isMaxTensionCase && !r.isMinClrCase && !r.isSwlCase);
     const high = reg[reg.length - 1] || res[res.length - 1] || null;
     const low = reg[0] || res[0] || null;
     const payout = (c.segments || []).reduce((a, s) => a + (parseFloat(s.length) || 0), 0);
@@ -4909,6 +5410,9 @@ function exportResultsCsv(cfg, statusCtx, pushToast) {
   }
   const nL = (v, d = 2) => (okNum(v) ? cL(v).toFixed(d) : '');
   const nF = (v, d = 2) => (okNum(v) ? cF(v).toFixed(d) : '');
+  const structSpecs = statusCtx.structSpecs || [];
+  const hasStructs = structSpecs.length > 0;
+  const wbMode = isWorkboat(cfg);
   const header = [
     `Case(${uF()})`,
     `TotalLen(${uL()})`,
@@ -4927,10 +5431,26 @@ function exportResultsCsv(cfg, statusCtx, pushToast) {
     `Residual(${uL()})`,
     'Solver',
     'Status',
+    ...(hasStructs ? [`MinStructClrV(${uL()})`, `MinStructClr2D(${uL()})`] : []),
+    ...(wbMode ? [`End2V(${uF()})`, `End2Tension(${uF()})`, `BellyClearance(${uL()})`] : []),
   ];
   const swl = statusCtx.hasMBL ? statusCtx.minMBL / statusCtx.df : NaN;
   const rows = res.map((r) => {
     const flags = getStatusFlags(r, statusCtx);
+    const clrCols = [];
+    if (hasStructs) {
+      let minV = Infinity;
+      let min2D = Infinity;
+      for (const st of structSpecs) {
+        const ca = closestApproach2D(r, st.dist, statusCtx.waterDepth, st.height);
+        if (ca) {
+          if (ca.vClr < minV) minV = ca.vClr;
+          if (ca.dist2D < min2D) min2D = ca.dist2D;
+        }
+      }
+      clrCols.push(Number.isFinite(minV) ? nL(Math.max(0, minV), 2) : '');
+      clrCols.push(Number.isFinite(min2D) ? nL(min2D, 2) : '');
+    }
     return [
       `${nF(r.horizontalTension, 1)}${caseTag(r)}`,
       nL(r.totalLength, 1),
@@ -4962,11 +5482,15 @@ function exportResultsCsv(cfg, statusCtx, pushToast) {
       nL(r.residual, 3),
       r.solver || '',
       flags.length ? flags.map((f) => f.code).join('|') : 'OK',
+      ...clrCols,
+      ...(wbMode ? [nF(r.end2V), nF(r.end2Tension), nL(r.bellyClearance, 2)] : []),
     ];
   });
   const totalLen = (cfg.segments || []).reduce((a, s) => a + (parseFloat(s.length) || 0), 0);
   const meta = [
     ['# Project', cfg.projectName],
+    ['# OpMode', wbMode ? 'workboat' : 'moored'],
+    ...(wbMode ? [[`# End2Z(${uL()})`, fT(calcEnd2Z(cfg), 3)]] : []),
     [`# WaterDepth(${uL()})`, fT(parseFloat(cfg.calcWaterDepth ?? cfg.waterDepth), 3)],
     [`# FairleadElev(${uL()})`, fT(parseFloat(cfg.fairleadElev), 3)],
     [`# Payout(${uL()})`, fL(totalLen, 1)],
@@ -5168,7 +5692,7 @@ async function exportPdfReport({ configs, activeConfig, statusCtx, selIdx, struc
     : 'none';
   const sc = structureCheckRows(res, activeConfig, statusCtx);
   const scHtml = sc.length
-    ? `<table class="sm"><thead><tr><th>Line</th><th>Structure @</th><th>Worst case</th><th>Clearance</th><th>Anchor gap</th><th>Status</th></tr></thead><tbody>${sc.map((r) => `<tr><td>${esc(r.line)}</td><td>${fT(r.dist, 1)} ${uL()}</td><td>${esc(r.caseLabel)}</td><td>${r.clr === null ? '-' : fL(Math.max(0, r.clr), 1) + ' ' + uL()}</td><td>${fL(r.anchorGap, 0)} ${uL()}</td><td>${esc(r.label)}</td></tr>`).join('')}</tbody></table>`
+    ? `<table class="sm"><thead><tr><th>Line</th><th>Structure @</th><th>Worst case</th><th>Clearance (V / 2D)</th><th>Anchor gap</th><th>Status</th></tr></thead><tbody>${sc.map((r) => `<tr><td>${esc(r.line)}</td><td>${fT(r.dist, 1)} ${uL()}${r.height > 0 ? ` (+${fT(r.height, 1)})` : ''}</td><td>${esc(r.caseLabel)}</td><td>${r.clr === null ? '-' : fL(Math.max(0, r.clr), 1) + (r.dist2D !== null && Math.abs(r.clr - r.dist2D) >= 0.05 ? ' / 2D ' + fL(r.dist2D, 1) : '') + ' ' + uL()}</td><td>${fL(r.anchorGap, 0)} ${uL()}</td><td>${esc(r.label)}</td></tr>`).join('')}</tbody></table>`
     : '<p>No subsea structures on any line bearing.</p>';
 
   let nodeHtml = '<p>No profile points for the selected case.</p>';
@@ -5241,6 +5765,7 @@ function bootSlackApp() {
   const state = {
     theme: lsGet('slack_theme') || (window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark'),
     workerUrl: lsGet('slack_workerUrl') || DEFAULT_WORKER_URL,
+    workboatUrl: lsGet('slack_workboatUrl') || DEFAULT_WORKBOAT_URL,
     apiKey: lsGet('slack_apiKey') || '',
     sidebarCollapsed: typeof window !== 'undefined' ? window.innerWidth <= 1024 : false,
     configs: [createDefaultConfig(1)],
@@ -5293,6 +5818,8 @@ function bootSlackApp() {
     setupsPopoverOpen: false,
     pingStatus: null,
     pingLoading: false,
+    wbPingStatus: null,
+    wbPingLoading: false,
     whatIfLoading: false,
     sweepLoading: false,
   };
@@ -5304,7 +5831,7 @@ function bootSlackApp() {
     if (state.selIdxRaw !== null && state.selIdxRaw < res.length) return state.selIdxRaw;
     let best = -1;
     res.forEach((r, i) => {
-      if (!r.isMaxTensionCase && !r.isSwlCase && (best < 0 || r.horizontalTension > res[best].horizontalTension)) best = i;
+      if (!r.isMaxTensionCase && !r.isMinClearCase && !r.isMinClrCase && !r.isSwlCase && (best < 0 || r.horizontalTension > res[best].horizontalTension)) best = i;
     });
     return best >= 0 ? best : Math.max(0, res.length - 1);
   };
@@ -5312,10 +5839,15 @@ function bootSlackApp() {
     const dfv = parseFloat(cfg.designFactor) > 0 ? parseFloat(cfg.designFactor) : DEFAULT_DF;
     const mc = parseFloat(cfg.minClearance);
     const gm = parseFloat(cfg.gmiMin);
+    const structSpecs = parseStructSectors(cfg.subseaStructuresStr);
     return {
       ...mblSummary(cfg.segments),
       df: dfv,
-      structures: parseStructDists(cfg.subseaStructuresStr),
+      opMode: cfg.opMode || 'moored',
+      bollardPull: safeFloat(cfg.bollardPull, 0),
+      suspendedAnchorWt: safeFloat(cfg.suspendedAnchorWt, 0),
+      structures: structSpecs.map((s) => s.dist),
+      structSpecs,
       minClearance: Number.isNaN(mc) ? DEFAULT_MIN_CLEARANCE : mc,
       gmi: !Number.isNaN(gm) && gm >= 0 ? gm : DEFAULT_GMI_MIN,
       waterDepth: parseFloat(cfg.calcWaterDepth ?? cfg.waterDepth) || 0,
@@ -5523,6 +6055,7 @@ function bootSlackApp() {
       const out = await runCalculation({
         cfg,
         workerUrl: state.workerUrl,
+        workboatUrl: state.workboatUrl,
         apiKey: state.apiKey,
         force,
       });
@@ -5588,6 +6121,11 @@ function bootSlackApp() {
     const c = activeCfg();
     const data = {
       projectName: c.projectName,
+      opMode: c.opMode || 'moored',
+      end2Ref: c.end2Ref || 'swl',
+      end2Elev: c.end2Elev ?? 1.5,
+      bollardPull: c.bollardPull ?? 80,
+      suspendedAnchorWt: c.suspendedAnchorWt ?? 0,
       waterDepth: c.waterDepth,
       fairleadElev: c.fairleadElev,
       subseaStructuresStr: c.subseaStructuresStr,
@@ -5596,6 +6134,7 @@ function bootSlackApp() {
       tensionsStr: c.tensionsStr,
       calcMode: c.calcMode,
       showMaxTension: c.showMaxTension,
+      showMinClearance: !!c.showMinClearance,
       patternType: c.patternType,
       rigHeading: c.rigHeading || 0,
       anchorBearings: c.anchorBearings,
@@ -5628,6 +6167,11 @@ function bootSlackApp() {
     const all = getSavedSetups();
     all[name] = {
       projectName: c.projectName,
+      opMode: c.opMode || 'moored',
+      end2Ref: c.end2Ref || 'swl',
+      end2Elev: c.end2Elev ?? 1.5,
+      bollardPull: c.bollardPull ?? 80,
+      suspendedAnchorWt: c.suspendedAnchorWt ?? 0,
       waterDepth: c.waterDepth,
       fairleadElev: c.fairleadElev,
       subseaStructuresStr: c.subseaStructuresStr,
@@ -5636,6 +6180,7 @@ function bootSlackApp() {
       tensionsStr: c.tensionsStr,
       calcMode: c.calcMode,
       showMaxTension: c.showMaxTension,
+      showMinClearance: !!c.showMinClearance,
       patternType: c.patternType,
       rigHeading: c.rigHeading || 0,
       anchorBearings: c.anchorBearings,
@@ -5650,12 +6195,18 @@ function bootSlackApp() {
   };
 
   const applyPreset = (key) => {
-    const p = FLEET_PRESETS[key];
+    const p = FLEET_PRESETS[key] || WORKBOAT_PRESETS[key];
     if (!p) return;
     const c = activeCfg();
     const stamp = Date.now();
     const pType = p.patternType || 'tender_8pt';
     c.projectName = p.projectName;
+    c.opMode = p.opMode || 'moored';
+    c.end2Ref = p.end2Ref || 'swl';
+    c.end2Elev = p.end2Elev ?? 1.5;
+    c.bollardPull = p.bollardPull ?? 80;
+    c.suspendedAnchorWt = p.suspendedAnchorWt ?? 0;
+    if (c.opMode === 'workboat' && state.workboatUrl) warmCloudEngine(state.workboatUrl);
     c.waterDepth = p.waterDepth;
     c.fairleadElev = p.fairleadElev;
     c.subseaStructuresStr = p.subseaStructuresStr || '';
@@ -5670,6 +6221,7 @@ function bootSlackApp() {
     c.presetKey = key;
     c.calcMode = p.calcMode || 'tension';
     c.showMaxTension = !!p.showMaxTension;
+    c.showMinClearance = false;
     c.tensionsStr = p.tensionsStr || '5, 20, 40';
     c.patternType = pType;
     c.rigHeading = 0;
@@ -5732,6 +6284,50 @@ function bootSlackApp() {
                   state.pingStatus = null;
                 },
               })
+            ),
+            h(
+              'label',
+              { className: 'cf-wrap', style: 'margin-bottom:6px' },
+              h('span', { className: 'cf-lbl' }, 'Workboat / AHT Worker URL (optional)'),
+              h('input', {
+                type: 'text',
+                className: 'cf-in mono',
+                placeholder: 'https://your-workboat-worker.workers.dev/',
+                value: state.workboatUrl,
+                onChange: (e) => {
+                  state.workboatUrl = e.target.value.trim();
+                  lsSet('slack_workboatUrl', state.workboatUrl);
+                  state.wbPingStatus = null;
+                },
+              })
+            ),
+            h(
+              'div',
+              { style: 'display:flex;align-items:center;gap:6px;margin-bottom:8px' },
+              h(
+                'button',
+                {
+                  className: 'btn xs',
+                  disabled: state.wbPingLoading || !state.workboatUrl,
+                  onClick: async () => {
+                    state.wbPingLoading = true;
+                    renderCmdBar();
+                    state.wbPingStatus = await pingCloudEngine(state.workboatUrl);
+                    state.wbPingLoading = false;
+                    renderCmdBar();
+                  },
+                },
+                state.wbPingLoading ? 'Pinging...' : 'Ping Workboat'
+              ),
+              state.wbPingStatus
+                ? h(
+                    'span',
+                    { className: `pill ${state.wbPingStatus.ok ? 'ok' : 'bad'}` },
+                    state.wbPingStatus.ok
+                      ? `OK · ${state.wbPingStatus.engineVersion || 'wb-v1.0'} · ${state.wbPingStatus.rttMs}ms`
+                      : `ERR: ${state.wbPingStatus.error || state.wbPingStatus.status}`
+                  )
+                : null
             ),
             h(
               'label',
@@ -6158,7 +6754,8 @@ function bootSlackApp() {
         h('option', { value: '' }, 'Fleet preset…'),
         h('optgroup', { label: 'TENDER (Large Wire)' }, Object.keys(FLEET_PRESETS).filter((k) => FLEET_PRESETS[k].category === 'TENDER').map((k) => h('option', { value: k }, FLEET_PRESETS[k].short))),
         h('optgroup', { label: 'AWB (Accommodation)' }, Object.keys(FLEET_PRESETS).filter((k) => FLEET_PRESETS[k].category === 'AWB').map((k) => h('option', { value: k }, FLEET_PRESETS[k].short))),
-        h('optgroup', { label: 'JACKUP (4-pt AHT)' }, Object.keys(FLEET_PRESETS).filter((k) => FLEET_PRESETS[k].category === 'JACKUP').map((k) => h('option', { value: k }, FLEET_PRESETS[k].short)))
+        h('optgroup', { label: 'JACKUP (4-pt AHT)' }, Object.keys(FLEET_PRESETS).filter((k) => FLEET_PRESETS[k].category === 'JACKUP').map((k) => h('option', { value: k }, FLEET_PRESETS[k].short))),
+        h('optgroup', { label: 'WORKBOAT / AHT (Towing & Running)' }, Object.keys(WORKBOAT_PRESETS).map((k) => h('option', { value: k }, WORKBOAT_PRESETS[k].short)))
       ),
       (editedBtnEl = h(
         'button',
@@ -6267,7 +6864,8 @@ function bootSlackApp() {
     const structsParsed = parseStructSectors(c.subseaStructuresStr);
     const structDistInput = h('input', { type: 'number', placeholder: 'Dist m', className: 'cf-in mono', style: 'flex:1;min-width:0;height:26px' });
     const structBrgInput = h('input', { type: 'number', placeholder: 'Brg° (opt)', className: 'cf-in mono', style: 'flex:1;min-width:0;height:26px' });
-    const structHalfInput = h('input', { type: 'number', placeholder: '±45°', className: 'cf-in mono', style: 'width:58px;flex-shrink:0;height:26px' });
+    const structHalfInput = h('input', { type: 'number', placeholder: '±45°', className: 'cf-in mono', style: 'width:50px;flex-shrink:0;height:26px' });
+    const structHeightInput = h('input', { type: 'number', placeholder: 'H m', step: '0.1', min: '0', className: 'cf-in mono', style: 'width:52px;flex-shrink:0;height:26px', title: 'Top-of-pipe / structure height above seabed (m)' });
 
     const siteAcc = h(
       'section',
@@ -6289,6 +6887,62 @@ function bootSlackApp() {
             { className: 'acc-body' },
             h(
               'div',
+              { className: 'seg-switch', style: 'margin-bottom:2px' },
+              [
+                ['moored', 'Moored Anchor'],
+                ['workboat', 'Workboat · Towing'],
+              ].map(([mKey, mLbl]) =>
+                h(
+                  'button',
+                  {
+                    className: (c.opMode || 'moored') === mKey ? 'active' : '',
+                    onClick: () => {
+                      if ((c.opMode || 'moored') === mKey) return;
+                      c.opMode = mKey;
+                      if (mKey === 'workboat') {
+                        if (c.calcMode === 'fltension') c.calcMode = 'tension';
+                        if (state.workboatUrl) warmCloudEngine(state.workboatUrl);
+                      }
+                      renderInspector();
+                      renderStage();
+                      renderResultsTable();
+                    },
+                  },
+                  mLbl
+                )
+              )
+            ),
+            isWorkboat(c)
+              ? h(
+                  'div',
+                  { className: 'grid-6', style: 'padding:6px;border:1px solid var(--border-sub);border-radius:3px;background:var(--bg-surface)' },
+                  h(
+                    'label',
+                    { className: 'cf-wrap span-2' },
+                    h('span', { className: 'cf-lbl' }, 'End-2 Ref'),
+                    h(
+                      'select',
+                      {
+                        className: 'ctrl-select',
+                        style: 'height:28px;font-size:11.5px;padding:0 5px',
+                        value: c.end2Ref || 'swl',
+                        onChange: (e) => {
+                          c.end2Ref = e.target.value;
+                          updateInspectorLiveBits();
+                        },
+                      },
+                      h('option', { value: 'swl' }, 'Above SWL'),
+                      h('option', { value: 'seabed' }, 'Above Seabed')
+                    )
+                  ),
+                  makeCf({ label: c.end2Ref === 'seabed' ? 'End-2 Ht' : 'End-2 Elev', unit: 'm', cls: 'span-2', value: c.end2Elev ?? 1.5, step: '0.5', title: `End-2 Z = ${calcEnd2Z(c).toFixed(1)} m`, onInput: (e) => { c.end2Elev = e.target.value; updateInspectorLiveBits(); } }),
+                  makeCf({ label: 'Bollard Pull', unit: 't', cls: 'span-2', value: c.bollardPull ?? 80, step: '5', onInput: (e) => { c.bollardPull = e.target.value; updateInspectorLiveBits(); renderStage(); renderResultsTable(); } }),
+                  makeCf({ label: 'Anchor Wt (wet)', unit: 't', cls: 'span-3', value: c.suspendedAnchorWt ?? 0, step: '0.5', title: 'Suspended anchor wet weight added to AHT work-wire load', onInput: (e) => { c.suspendedAnchorWt = e.target.value; updateInspectorLiveBits(); renderStage(); } }),
+                  h('div', { className: 'span-3 mono', style: 'display:flex;align-items:flex-end;justify-content:flex-end;font-size:10.5px;color:var(--fg-subtle);padding-bottom:4px' }, `End-2 Z: ${calcEnd2Z(c).toFixed(1)} m`)
+                )
+              : null,
+            h(
+              'div',
               { className: 'grid-6' },
               makeCf({ label: 'Project', cls: 'span-4', type: 'text', value: c.projectName, onInput: (e) => { c.projectName = e.target.value; renderCmdBar(); updateInspectorLiveBits(); } }),
               makeCf({ label: 'Design Factor', unit: '×', cls: 'span-2', value: c.designFactor, step: '0.1', onInput: (e) => { c.designFactor = e.target.value; updateInspectorLiveBits(); renderResultsTable(); scheduleLiveSolve(); } }),
@@ -6303,7 +6957,7 @@ function bootSlackApp() {
               )
             ),
             state.structRawMode
-              ? makeCf({ label: 'Subsea Structures (dist@brg:half)', type: 'text', placeholder: 'e.g. 150, 400@270:30', value: c.subseaStructuresStr, onInput: (e) => { c.subseaStructuresStr = e.target.value; updateInspectorLiveBits(); renderStage(); renderResultsTable(); } })
+              ? makeCf({ label: 'Subsea Structures (dist@brg:half#height)', type: 'text', placeholder: 'e.g. 150#1.5, 400@270:30#2', value: c.subseaStructuresStr, onInput: (e) => { c.subseaStructuresStr = e.target.value; updateInspectorLiveBits(); renderStage(); renderResultsTable(); } })
               : h(
                   'div',
                   null,
@@ -6317,7 +6971,7 @@ function bootSlackApp() {
                           h(
                             'span',
                             { className: 'struct-tag mono' },
-                            st.bearing === null ? `${st.dist}m (All)` : `${st.dist}m @${st.bearing}°±${st.half}°`,
+                            `${st.dist}m${st.height > 0 ? ` (+${st.height}m)` : ''}${st.bearing === null ? ' (All)' : ` @${st.bearing}°±${st.half}°`}`,
                             h('button', {
                               title: 'Remove structure',
                               onClick: () => {
@@ -6337,6 +6991,7 @@ function bootSlackApp() {
                     structDistInput,
                     structBrgInput,
                     structHalfInput,
+                    structHeightInput,
                     h(
                       'button',
                       {
@@ -6346,7 +7001,9 @@ function bootSlackApp() {
                           if (!(d > 0)) return;
                           const b = parseFloat(structBrgInput.value);
                           const hw = parseFloat(structHalfInput.value);
-                          const item = Number.isFinite(b) ? { dist: d, bearing: ((b % 360) + 360) % 360, half: Number.isFinite(hw) && hw > 0 ? hw : 45 } : { dist: d, bearing: null, half: null };
+                          const hh = parseFloat(structHeightInput.value);
+                          const height = Number.isFinite(hh) && hh > 0 ? hh : 0;
+                          const item = Number.isFinite(b) ? { dist: d, bearing: ((b % 360) + 360) % 360, half: Number.isFinite(hw) && hw > 0 ? hw : 45, height } : { dist: d, bearing: null, half: null, height };
                           c.subseaStructuresStr = formatStructSectors([...structsParsed, item]);
                           renderInspector();
                           renderStage();
@@ -6678,11 +7335,17 @@ function bootSlackApp() {
       h(
         'div',
         { className: 'seg-switch', role: 'group', 'aria-label': 'Solve Mode' },
-        [
-          ['tension', 'Tension H'],
-          ['offset', 'Offset X'],
-          ['fltension', 'Fairlead T'],
-        ].map(([k, lbl]) => h('button', { className: c.calcMode === k ? 'active' : '', onClick: () => switchMode(k) }, lbl))
+        (isWorkboat(c)
+          ? [
+              ['tension', 'Tension H'],
+              ['offset', 'Span X'],
+            ]
+          : [
+              ['tension', 'Tension H'],
+              ['offset', 'Offset X'],
+              ['fltension', 'Fairlead T'],
+            ]
+        ).map(([k, lbl]) => h('button', { className: c.calcMode === k ? 'active' : '', onClick: () => switchMode(k) }, lbl))
       ),
       h(
         'div',
@@ -6709,7 +7372,7 @@ function bootSlackApp() {
       ),
       h(
         'div',
-        { style: 'display:flex;align-items:center;justify-content:space-between;font-size:11px' },
+        { style: 'display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11px' },
         h(
           'label',
           { style: 'display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:var(--maxc);font-weight:600' },
@@ -6722,7 +7385,25 @@ function bootSlackApp() {
               scheduleLiveSolve();
             },
           }),
-          'Find Max (0 m grounded)'
+          MODE_CONFIG[c.opMode || 'moored'].findMaxLabel
+        ),
+        h(
+          'label',
+          {
+            style: `display:inline-flex;align-items:center;gap:5px;cursor:${structsParsed.length ? 'pointer' : 'not-allowed'};color:var(--minc);font-weight:600;opacity:${structsParsed.length ? 1 : 0.5}`,
+            title: structsParsed.length ? 'Solve minimum horizontal tension for ≥ Min Clr over top-of-pipe' : 'Add at least one Subsea Structure to enable',
+          },
+          h('input', {
+            type: 'checkbox',
+            checked: !!c.showMinClearance && structsParsed.length > 0,
+            disabled: structsParsed.length === 0,
+            onChange: (e) => {
+              c.showMinClearance = e.target.checked;
+              updateSolveDockStatus();
+              scheduleLiveSolve();
+            },
+          }),
+          'Find Min Clr'
         )
       ),
       (errBoxEl = h('div', { className: 'banner bad', style: 'display:none;padding:5px 8px;font-size:11px' })),
@@ -6857,10 +7538,21 @@ function bootSlackApp() {
     const swl = ctx.hasMBL ? ctx.minMBL / ctx.df : NaN;
     const swlPct = Number.isFinite(swl) ? (res.fairleadTension / swl) * 100 : null;
     const td = res.multiTouchdown ? contactsOf(res)[0]?.near : res.groundedLength > 0.05 && res.touchdownX !== undefined ? res.fairleadX - res.touchdownX : null;
-    const clrs = (ctx.structures || []).map((st) => clearanceAt(res, st, ctx.waterDepth)).filter((v) => v !== null);
-    const minC = clrs.length ? Math.min(...clrs) : null;
+    const structSpecs = ctx.structSpecs || (ctx.structures || []).map((d) => ({ dist: d, height: 0 }));
+    const caList = structSpecs.map((st) => closestApproach2D(res, st.dist, ctx.waterDepth, st.height)).filter(Boolean);
+    const minC = caList.length ? Math.min(...caList.map((x) => x.vClr)) : null;
+    const min2D = caList.length ? Math.min(...caList.map((x) => x.dist2D)) : null;
     const bPts = buoyPoints(res);
     const maxBuoyU = bPts.length ? Math.max(...bPts.map((b) => (b.isSlack ? 0 : (b.buoyUtilization || 0) * 100))) : null;
+
+    const mCfg = MODE_CONFIG[c.opMode || 'moored'];
+    const wbMode = isWorkboat(c);
+    const end2VDisp = Number.isFinite(res.end2V) ? res.end2V : res.anchorUpliftForce || 0;
+    const end2ResDisp = Number.isFinite(res.end2Tension)
+      ? res.end2Tension
+      : res.anchorResultantTension ?? Math.hypot(res.anchorTension || 0, res.anchorUpliftForce || 0);
+    const suspAnchWt = safeFloat(c.suspendedAnchorWt, 0);
+    const workWireTotal = wbMode && suspAnchWt > 0 ? Math.abs(end2VDisp) + suspAnchWt : null;
 
     kpiStripEl.replaceChildren(
       h(
@@ -6873,7 +7565,7 @@ function bootSlackApp() {
       h(
         'div',
         { className: 'kpi-cell' },
-        h('div', { className: 'kpi-lbl' }, 'Offset (FL → Anchor)'),
+        h('div', { className: 'kpi-lbl' }, mCfg.offsetLbl),
         h('div', { className: 'kpi-val mono' }, `${fL(res.fairleadX, 1)} ${uL()}`),
         h('div', { className: 'kpi-sub mono' }, `${res.totalLength > 0 ? ((res.fairleadX / res.totalLength) * 100).toFixed(1) : '-'}% of payout`)
       ),
@@ -6887,16 +7579,26 @@ function bootSlackApp() {
       h(
         'div',
         { className: 'kpi-cell' },
-        h('div', { className: 'kpi-lbl' }, 'Grounded / Touchdown'),
-        h('div', { className: 'kpi-val mono' }, `${fL(res.groundedLength, 1)} ${uL()}`),
-        h('div', { className: 'kpi-sub mono' }, td !== null && Number.isFinite(td) ? `TD @ ${fL(td, 1)} ${uL()}${res.multiTouchdown ? ' (mid)' : ''}` : 'Anchor uplifted / lift-off')
+        h('div', { className: 'kpi-lbl' }, mCfg.groundedLbl),
+        wbMode
+          ? h('div', { className: 'kpi-val mono', style: (res.bellyClearance || 0) <= 0.05 ? 'color:var(--bad)' : '' }, `${fL(res.bellyClearance ?? 0, 1)} ${uL()}`)
+          : h('div', { className: 'kpi-val mono' }, `${fL(res.groundedLength, 1)} ${uL()}`),
+        wbMode
+          ? h('div', { className: 'kpi-sub mono' }, res.groundedLength > 0.05 ? `Touchdown ${fL(res.groundedLength, 1)} ${uL()}` : `Max depth ${fL(res.bellyDepth ?? 0, 1)} ${uL()}`)
+          : h('div', { className: 'kpi-sub mono' }, td !== null && Number.isFinite(td) ? `TD @ ${fL(td, 1)} ${uL()}${res.multiTouchdown ? ' (mid)' : ''}` : 'Anchor uplifted / lift-off')
       ),
       h(
         'div',
         { className: 'kpi-cell' },
-        h('div', { className: 'kpi-lbl' }, 'Anchor Load (H / V)'),
-        h('div', { className: 'kpi-val mono' }, `${fF(res.anchorTension, 1)} / ${fF(res.anchorUpliftForce || 0, 2)} ${uF()}`),
-        h('div', { className: 'kpi-sub mono' }, `Res ${fF(res.anchorResultantTension ?? Math.hypot(res.anchorTension || 0, res.anchorUpliftForce || 0), 2)} ${uF()}`)
+        h('div', { className: 'kpi-lbl' }, mCfg.end2LoadLbl),
+        h('div', { className: 'kpi-val mono' }, `${fF(res.anchorTension, 1)} / ${fF(end2VDisp, 2)} ${uF()}`),
+        h(
+          'div',
+          { className: 'kpi-sub mono' },
+          workWireTotal !== null
+            ? `Res ${fF(end2ResDisp, 1)} · Work-Wire ${fF(workWireTotal, 1)} ${uF()}`
+            : `Res ${fF(end2ResDisp, 2)} ${uF()}`
+        )
       ),
       h(
         'div',
@@ -6907,7 +7609,15 @@ function bootSlackApp() {
           { className: 'kpi-val mono', style: minC !== null && minC < ctx.minClearance ? 'color:var(--bad)' : '' },
           minC !== null ? `${fL(Math.max(0, minC), 1)} ${uL()}` : maxBuoyU !== null ? `${maxBuoyU.toFixed(0)}%` : '-'
         ),
-        h('div', { className: 'kpi-sub' }, minC !== null ? `Limit ≥ ${fT(ctx.minClearance, 1)} ${uL()}` : bPts.length ? `${bPts.length} buoy(s) active` : 'No buoys / structs')
+        h(
+          'div',
+          { className: 'kpi-sub' },
+          minC !== null
+            ? `${min2D !== null && Math.abs(minC - min2D) >= 0.05 ? `2D ${fL(min2D, 1)}${uL()} · ` : ''}Limit ≥ ${fT(ctx.minClearance, 1)} ${uL()}`
+            : bPts.length
+            ? `${bPts.length} buoy(s) active`
+            : 'No buoys / structs'
+        )
       )
     );
   };
@@ -7145,16 +7855,18 @@ function bootSlackApp() {
     const isStale = results.length > 0 && c.resultsSig !== solverSig(c) && c.resultsSig !== '__imported__';
     resultsCardEl.className = `results-card ${isStale ? 'stale' : ''}`;
 
+    const mCfg = MODE_CONFIG[c.opMode || 'moored'];
     const COLS = {
-      offset: { h: () => `Offset (${uL()})`, tip: 'Horizontal fairlead → anchor' },
-      grounded: { h: () => `Grounded (${uL()})`, tip: 'Anchor-side grounded length (+ mid-line contact)' },
+      offset: { h: () => `${mCfg.colOffset} (${uL()})`, tip: isWorkboat(c) ? 'Horizontal span Rig ↔ AHT' : 'Horizontal fairlead → anchor' },
+      grounded: { h: () => `${mCfg.colGrounded} (${uL()})`, tip: isWorkboat(c) ? 'Belly contact length on seabed' : 'Anchor-side grounded length (+ mid-line contact)' },
       td: { h: () => `Touchdown (${uL()})`, tip: 'Horizontal distance from fairlead to nearest touchdown' },
-      anchH: { h: () => hdrF('Anch H'), tip: 'Anchor horizontal load' },
-      anchV: { h: () => hdrF('Anch V'), tip: 'Anchor vertical uplift' },
-      anchRes: { h: () => hdrF('Anch Res'), tip: 'Resultant anchor tension' },
+      anchH: { h: () => hdrF(mCfg.colAnchH), tip: isWorkboat(c) ? 'End-2 horizontal load' : 'Anchor horizontal load' },
+      anchV: { h: () => hdrF(mCfg.colAnchV), tip: isWorkboat(c) ? 'End-2 signed vertical load (- down / + up)' : 'Anchor vertical uplift' },
+      anchRes: { h: () => hdrF(mCfg.colAnchRes), tip: isWorkboat(c) ? 'Resultant tension at AHT End-2' : 'Resultant anchor tension' },
       flTen: { h: () => hdrF('FL Ten'), tip: 'Fairlead resultant tension' },
       swl: { h: () => 'SWL %', tip: 'FL tension / SWL' },
       buoys: { h: () => 'Buoys Sub.', tip: 'Submerged fraction of each buoy' },
+      minClr: { h: () => `Min Clr (${uL()})`, tip: 'Worst vertical / 2D clearance over top-of-pipe' },
       flAng: { h: () => 'FL Angle °', tip: 'Line angle from horizontal at fairlead' },
       flV: { h: () => hdrF('FL V'), tip: 'Vertical load at fairlead' },
       contacts: { h: () => `Contacts (${uL()})`, tip: 'Mid-line seabed contact intervals from FL' },
@@ -7164,7 +7876,7 @@ function bootSlackApp() {
       resid: { h: () => `Residual (${uL()})`, tip: 'Fairlead depth error' },
     };
     const BASIC = ['offset', 'grounded', 'td', 'anchH', 'anchV', 'anchRes', 'flTen', 'swl', 'buoys'];
-    const PRESETS = { basic: BASIC, standard: [...BASIC, 'flAng', 'minSF'], full: Object.keys(COLS) };
+    const PRESETS = { basic: BASIC, standard: [...BASIC, 'minClr', 'flAng', 'minSF'], full: Object.keys(COLS) };
     const visCols = Object.keys(COLS).filter((k) => state.colSel.cols.includes(k));
     const needNodes = visCols.some((k) => k === 'minSF' || k === 'elong');
     const snapSegs = (c.calcSnap && c.calcSnap.segments) || c.segments;
@@ -7279,11 +7991,14 @@ function bootSlackApp() {
         const cellOf = (k) => {
           switch (k) {
             case 'offset': return h('td', { className: 'mono' }, fL(res.fairleadX, 1));
-            case 'grounded': return h('td', { className: 'mono' }, fL(res.groundedLength, 1), res.multiTouchdown ? h('span', { style: 'color:var(--accent);font-size:10.5px' }, ` +${fL(res.contact2Length, 1)}`) : null);
+            case 'grounded': return h('td', { className: 'mono' }, fL(res.groundedLength, 1), !isWorkboat(c) && res.multiTouchdown ? h('span', { style: 'color:var(--accent);font-size:10.5px' }, ` +${fL(res.contact2Length, 1)}`) : null);
             case 'td': return h('td', { className: 'mono' }, res.multiTouchdown ? `${fL(contactsOf(res)[0].near, 1)} (mid)` : Number.isFinite(td) && res.groundedLength > 0.05 ? fL(td, 1) : '-');
             case 'anchH': return h('td', { className: 'mono' }, fF(res.anchorTension, 2));
-            case 'anchV': return h('td', { className: 'mono', style: res.isAnchorUplift ? 'color:var(--bad);font-weight:700' : (res.anchorUpliftForce || 0) > 0.005 ? 'color:var(--warn)' : '' }, fF(res.anchorUpliftForce || 0, 2));
-            case 'anchRes': return h('td', { className: 'mono' }, fF(res.anchorResultantTension ?? Math.hypot(res.anchorTension || 0, res.anchorUpliftForce || 0), 2));
+            case 'anchV': {
+              const vVal = Number.isFinite(res.end2V) ? res.end2V : res.anchorUpliftForce || 0;
+              return h('td', { className: 'mono', style: !isWorkboat(c) && res.isAnchorUplift ? 'color:var(--bad);font-weight:700' : !isWorkboat(c) && vVal > 0.005 ? 'color:var(--warn)' : '' }, fF(vVal, 2));
+            }
+            case 'anchRes': return h('td', { className: 'mono' }, fF(Number.isFinite(res.end2Tension) ? res.end2Tension : res.anchorResultantTension ?? Math.hypot(res.anchorTension || 0, res.anchorUpliftForce || 0), 2));
             case 'flTen': return h('td', { className: 'mono', style: 'font-weight:600' }, fF(res.fairleadTension, 1));
             case 'swl': return h('td', { className: 'mono', style: util === null ? '' : util >= 100 ? 'color:var(--bad);font-weight:700' : util >= 80 ? 'color:var(--warn);font-weight:700' : '' }, util === null ? '-' : `${util.toFixed(0)}%`);
             case 'buoys': return h(
@@ -7304,6 +8019,21 @@ function bootSlackApp() {
                   )
                 : '-'
             );
+            case 'minClr': {
+              const specs = ctx.structSpecs || [];
+              let minV = Infinity;
+              let min2D = Infinity;
+              for (const st of specs) {
+                const ca = closestApproach2D(res, st.dist, ctx.waterDepth, st.height);
+                if (ca) {
+                  if (ca.vClr < minV) minV = ca.vClr;
+                  if (ca.dist2D < min2D) min2D = ca.dist2D;
+                }
+              }
+              if (!Number.isFinite(minV)) return h('td', { className: 'mono' }, '-');
+              const txt = `${fL(Math.max(0, minV), 1)}${Math.abs(minV - min2D) >= 0.05 ? ` (${fL(min2D, 1)})` : ''}`;
+              return h('td', { className: 'mono', style: minV < ctx.minClearance ? 'color:var(--bad);font-weight:700' : '' }, txt);
+            }
             case 'flAng': {
               const fl = res.fairleadTension;
               const hh = res.horizontalTension;
@@ -7377,7 +8107,7 @@ function bootSlackApp() {
                 : h(
                     'span',
                     { style: 'display:inline-flex;align-items:center;gap:4px' },
-                    h('span', { className: `pill ${sorted[0].level}`, title: sorted[0].tip }, sorted[0].text),
+                    h('span', { className: `pill ${sorted[0].code === 'MIN_CLR_CASE' ? 'minc' : sorted[0].code === 'MIN_CLEAR_CASE' ? 'maxc' : sorted[0].level}`, title: sorted[0].tip }, sorted[0].text),
                     sorted.length > 1
                       ? h('button', { className: 'btn xs', onClick: (e) => { e.stopPropagation(); state.expandedResultRows[idx] = true; renderResultsTable(); } }, `+${sorted.length - 1}`)
                       : null
@@ -7400,7 +8130,7 @@ function bootSlackApp() {
                       'div',
                       { style: 'display:flex;flex-direction:column;gap:4px' },
                       sorted.map((fl) =>
-                        h('div', { style: 'display:flex;align-items:flex-start;gap:8px;font-size:11.5px' }, h('span', { className: `pill ${fl.level}` }, fl.text), h('span', { style: 'color:var(--fg-muted)' }, fl.tip))
+                        h('div', { style: 'display:flex;align-items:flex-start;gap:8px;font-size:11.5px' }, h('span', { className: `pill ${fl.code === 'MIN_CLR_CASE' ? 'minc' : fl.level}` }, fl.text), h('span', { style: 'color:var(--fg-muted)' }, fl.tip))
                       )
                     )
               )
